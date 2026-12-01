@@ -5,6 +5,10 @@ import {
 } from "./Attribute.js"
 import type { PID } from "../types.js"
 
+/**
+ * This interface defines an FDO Profile. It consists of the PID of the profile,
+ * and the expected attributes.
+ */
 export interface ProfileDef<
     Attributes extends readonly AttributeDef<
         string,
@@ -20,6 +24,10 @@ export interface ProfileDef<
 }
 
 export const Profile = {
+    /**
+     * @see ProfileDef
+     * @param details
+     */
     make<
         Attributes extends readonly AttributeDef<
             string,

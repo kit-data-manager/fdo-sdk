@@ -14,6 +14,11 @@ export type CardinalityType = `${number}..${number | "*"}`
 export type AttributeAnyType =
     string | boolean | number | Record<string, unknown>
 
+/**
+ * Base interface for an attribute definition that all attribute definitions
+ * must extend. An attribute has a name (N), allowed value types (Type) and a
+ * cardinality (Cardinality, either "0..1", "1..1", "1..*", "0..*")
+ */
 export interface AttributeDef<
     N extends string,
     Type extends AttributeAnyType,
@@ -28,12 +33,54 @@ export interface AttributeDef<
     readonly validationStrategyForCombination?: "anyof" | "allof"
 }
 
+/**
+ * Default type signature for an attribute definition, can be used to express
+ * any attribute
+ */
 export type DefaultAttributeDef = AttributeDef<
     string,
     AttributeAnyType,
     CardinalityType
 >
 
+type PrimitiveValue<
+    PrimitiveType extends "string" | "number" | "integer" | "boolean",
+> = PrimitiveType extends "string"
+    ? string
+    : PrimitiveType extends "number"
+      ? number
+      : PrimitiveType extends "integer"
+        ? number
+        : PrimitiveType extends "boolean"
+          ? boolean
+          : string
+
+/**
+ * The value type of a syntax attribute: the primitive type, narrowed to the
+ * whitelist values when a whitelist is given. The `[Whitelist] extends
+ * [undefined]` guard exists because under `strictNullChecks: false` (the
+ * playground's language service) `undefined extends string[]` is true, which
+ * would otherwise index into `undefined` and collapse the whole conditional
+ * to `unknown`, breaking assignability to the attribute base types.
+ */
+type SyntaxValueType<
+    PrimitiveType extends "string" | "number" | "integer" | "boolean",
+    Whitelist,
+> = [Whitelist] extends [undefined] // only undefined extends undefined
+    ? PrimitiveValue<PrimitiveType>
+    : Whitelist extends string | string[]
+      ? Whitelist extends string[]
+          ? Whitelist[number]
+          : Whitelist
+      : PrimitiveValue<PrimitiveType>
+
+/**
+ * This interface defines an attribute whose value dictates a specific syntax.
+ * It has a specific primitive type (string, number, integer, boolean) and
+ * can specify a whitelist, blacklist, regex or a numeric interval.
+ *
+ * In case of a string, the numeric interval describes the length of the string.
+ */
 export interface AttributeDefSyntax<
     N extends string,
     Cardinality extends CardinalityType,
@@ -41,19 +88,7 @@ export interface AttributeDefSyntax<
     Whitelist extends string | string[] | undefined = undefined,
 > extends AttributeDef<
     N,
-    Whitelist extends string | string[]
-        ? Whitelist extends string[]
-            ? Whitelist[number]
-            : Whitelist
-        : PrimitiveType extends "string"
-          ? string
-          : PrimitiveType extends "number"
-            ? number
-            : PrimitiveType extends "integer"
-              ? number
-              : PrimitiveType extends "boolean"
-                ? boolean
-                : string,
+    SyntaxValueType<PrimitiveType, Whitelist>,
     Cardinality
 > {
     readonly defType: "syntax"
@@ -64,6 +99,11 @@ export interface AttributeDefSyntax<
     readonly blacklist?: string | string[]
 }
 
+/**
+ * This interface defines an attribute whose value is a reference to another
+ * FDO Record. It may restrict which profiles the referenced FDO Record must
+ * be conforming to.
+ */
 export interface AttributeDefProfileRef<
     N extends string,
     Cardinality extends CardinalityType,
@@ -72,6 +112,11 @@ export interface AttributeDefProfileRef<
     readonly allowedProfiles?: string | string[]
 }
 
+/**
+ * This interface defines an attribute whose value is the PID of another
+ * attribute. The reference attribute must also be present on the same record
+ * where this attribute is present.
+ */
 export interface AttributeDefAttrRef<
     N extends string,
     Cardinality extends CardinalityType,
@@ -81,6 +126,11 @@ export interface AttributeDefAttrRef<
     readonly allowedPlainNames?: string | string[]
 }
 
+/**
+ * This interface defines an attribute that is a combination of two or more
+ * other attributes. The value of such a combination attribute is a
+ * JSON Object in the <key: Attribute PID>: <value: Attribute Value> form.
+ */
 export interface AttributeDefCombination<
     N extends string,
     Cardinality extends CardinalityType,
@@ -95,6 +145,11 @@ export interface AttributeDefCombination<
     readonly allowedAttributesInCombination?: AttributesInComb
 }
 
+/**
+ * This interface defines an attribute that is a union of two or more
+ * other attributes. Allowed values of this attribute are a union
+ * of the types of attributes in the union.
+ */
 export interface AttributeDefUnion<
     N extends string,
     Cardinality extends CardinalityType,
@@ -109,6 +164,10 @@ export interface AttributeDefUnion<
     readonly allowedAttributesInUnion?: AttributesInUnion
 }
 
+/**
+ * This interface defines an attribute whose values must come from a specific
+ * vocabulary.
+ */
 export interface AttributeDefVocabularyRef<
     N extends string,
     Cardinality extends CardinalityType,
@@ -130,6 +189,11 @@ export type AttrTypeWithCardinality<
     A extends AttributeDef<string, AttributeAnyType, CardinalityType>,
 > = A extends MultiValueAttr<A> ? A["~type"] | A["~type"][] : A["~type"]
 
+/**
+ * @internal
+ * Turns an array of attribute definitions into an object in the form
+ * <key: attribute name>: <value: attribute value type with cardinality>
+ */
 export type AttrsToObj<
     AttributeList extends readonly AttributeDef<
         string,
@@ -148,6 +212,10 @@ export type AttrsToObj<
 
 export type Simplify<T> = { [K in keyof T]: T[K] } & {}
 
+/**
+ * Add the `~type` property to the given object on the type layer
+ * @param obj
+ */
 function withPhantomType<Type extends AttributeAnyType, Obj extends object>(
     obj: Obj,
 ): Obj & { "~type": Type } {
@@ -155,6 +223,12 @@ function withPhantomType<Type extends AttributeAnyType, Obj extends object>(
 }
 
 export const Attribute = {
+    /**
+     * Make an attribute with no specific value checking. The value of this
+     * attribute is expected to be a string.
+     * @param details
+     * @see AttributeDef
+     */
     makeBase<N extends string, Cardinality extends CardinalityType>(
         details: Simplify<
             Omit<AttributeDef<N, string, Cardinality>, "~type" | "defType">
@@ -166,6 +240,11 @@ export const Attribute = {
         })
     },
 
+    /**
+     * Make a syntax attribute
+     * @param details
+     * @see AttributeDefSyntax
+     */
     makeSyntax<
         N extends string,
         Cardinality extends CardinalityType,
@@ -185,6 +264,11 @@ export const Attribute = {
         })
     },
 
+    /**
+     * Make an attribute reference attribute
+     * @param details
+     * @see AttributeDefAttrRef
+     */
     makeAttrRef<N extends string, Cardinality extends CardinalityType>(
         details: Simplify<
             Omit<AttributeDefAttrRef<N, Cardinality>, "~type" | "defType">
@@ -196,6 +280,11 @@ export const Attribute = {
         })
     },
 
+    /**
+     * Make a profile reference attribute
+     * @param details
+     * @see AttributeDefProfileRef
+     */
     makeProfileRef<N extends string, Cardinality extends CardinalityType>(
         details: Simplify<
             Omit<AttributeDefProfileRef<N, Cardinality>, "~type" | "defType">
@@ -207,6 +296,11 @@ export const Attribute = {
         })
     },
 
+    /**
+     * Make a combination attribute consisting of multiple other attributes
+     * @param details
+     * @see AttributeDefCombination
+     */
     makeCombination<
         N extends string,
         Cardinality extends CardinalityType,
@@ -230,6 +324,11 @@ export const Attribute = {
         })
     },
 
+    /**
+     * Make an attribute that is the union of multiple other attributes
+     * @param details
+     * @see AttributeDefUnion
+     */
     makeUnion<
         N extends string,
         Cardinality extends CardinalityType,
@@ -253,6 +352,11 @@ export const Attribute = {
         })
     },
 
+    /**
+     * Make a vocabulary attribute
+     * @param details
+     * @see AttributeDefVocabularyRef
+     */
     makeVocabulary<N extends string, Cardinality extends CardinalityType>(
         details: Simplify<
             Omit<AttributeDefVocabularyRef<N, Cardinality>, "~type" | "defType">
@@ -264,6 +368,12 @@ export const Attribute = {
         })
     },
 
+    /**
+     * Make a refined version of an existing attribute, where the cardinality
+     * is changed.
+     * @param attribute
+     * @param newCardinality
+     */
     makeRefined<
         A extends AttributeDef<string, AttributeAnyType, CardinalityType>,
         NewCardinality extends CardinalityType,

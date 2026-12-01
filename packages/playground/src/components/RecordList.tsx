@@ -1,7 +1,18 @@
+import type { AttributeAnyType } from "@fdo-sdk/primitives"
 import type { RecordSnapshot } from "../runner/snapshot.js"
 
-function formatAttributeValue(value: string | string[]): string {
-    return Array.isArray(value) ? value.join(", ") : value
+function formatValue(value: AttributeAnyType): string {
+    if (typeof value === "string") return value
+    if (typeof value === "object") return JSON.stringify(value)
+    return String(value)
+}
+
+function formatAttributeValue(
+    value: AttributeAnyType | AttributeAnyType[],
+): string {
+    return Array.isArray(value)
+        ? value.map(formatValue).join(", ")
+        : formatValue(value)
 }
 
 export function RecordCard({ record }: { record: RecordSnapshot }) {

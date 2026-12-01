@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest"
 import {
-    ConcreteLocalFDORecord,
+    DefaultLocalFDORecord,
     PublishedFDOGraph,
-    type PublishedLocalFDORecord,
+    type CompleteLocalFDORecord,
 } from "@fdo-sdk/primitives"
 import { ContinuousMappingContext } from "../src/index.js"
 import type { ContinuousResolveAdapter } from "../src/index.js"
@@ -10,11 +10,11 @@ import type { ContinuousResolveAdapter } from "../src/index.js"
 const mappingPID = "TEST/mapping"
 
 function remoteGraphWith(
-    ...records: ConcreteLocalFDORecord[]
-): PublishedFDOGraph<PublishedLocalFDORecord> {
-    const graph = new PublishedFDOGraph<PublishedLocalFDORecord>()
+    ...records: DefaultLocalFDORecord[]
+): PublishedFDOGraph<CompleteLocalFDORecord> {
+    const graph = new PublishedFDOGraph<CompleteLocalFDORecord>()
     for (const record of records) {
-        graph.addRecord(record as PublishedLocalFDORecord)
+        graph.addRecord(record as CompleteLocalFDORecord)
     }
     return graph
 }
@@ -34,8 +34,8 @@ describe("ContinuousMappingContext", () => {
 
         it("reports the PIDs of the remote records that are not part of the mapping anymore", async () => {
             const remote = remoteGraphWith(
-                new ConcreteLocalFDORecord("LOCAL/1", "TEST/1"),
-                new ConcreteLocalFDORecord("LOCAL/2", "TEST/2"),
+                new DefaultLocalFDORecord("LOCAL/1", "TEST/1"),
+                new DefaultLocalFDORecord("LOCAL/2", "TEST/2"),
             )
             const context = new ContinuousMappingContext(mappingPID)
             const resolver: ContinuousResolveAdapter = {
@@ -68,6 +68,40 @@ describe("ContinuousMappingContext", () => {
             expect(
                 context.localGraph.getRecord("LOCAL/target")?.get("attr/to"),
             ).toBe("LOCAL/source")
+        })
+    })
+
+    describe("resolveRemoteGraph and remoteGraph", () => {
+        const emptyResolver: ContinuousResolveAdapter = {
+            resolveMappingRecords: async () =>
+                remoteGraphWith(),
+            resolveRecord: async () => undefined,
+        }
+
+        it("reports whether the remote graph has been resolved", async () => {
+            const context = new ContinuousMappingContext(mappingPID)
+
+            expect(context.hasResolvedRemoteGraph).toBe(false)
+
+            await context.resolveRemoteGraph(emptyResolver)
+
+            expect(context.hasResolvedRemoteGraph).toBe(true)
+        })
+
+        it("exposes the resolved remote graph", async () => {
+            const context = new ContinuousMappingContext(mappingPID)
+            const resolver: ContinuousResolveAdapter = {
+                resolveMappingRecords: async () =>
+                    remoteGraphWith(
+                        new DefaultLocalFDORecord("LOCAL/1", "TEST/1"),
+                    ),
+                resolveRecord: async () => undefined,
+            }
+            await context.resolveRemoteGraph(resolver)
+
+            expect(context.remoteGraph.getRecord("LOCAL/1")?.PID).toBe(
+                "TEST/1",
+            )
         })
     })
 })

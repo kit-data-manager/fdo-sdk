@@ -1,8 +1,9 @@
 import { beforeEach, describe, expect, it } from "vitest"
 import {
-    ConcreteLocalFDORecord,
-    ConcreteProfile,
+    Attribute,
+    DefaultLocalFDORecord,
     LocalFDOGraph,
+    Profile,
     type LocalID,
 } from "@fdo-sdk/primitives"
 import { ContinuousMappingContext } from "@fdo-sdk/mapping"
@@ -11,16 +12,21 @@ import {
     type StoreEvent,
 } from "../src/runner/playground-backend.js"
 
-const nameAttr = { pid: "attr/name", readableName: "name" }
+const nameAttr = Attribute.makeSyntax({
+    name: "name",
+    pid: "attr/name",
+    cardinality: "1..1",
+    primitiveDataType: "string",
+})
 
-const authorProfile = new ConcreteProfile({
+const authorProfile = Profile.make({
     pid: "profile/author",
-    readableName: "Author",
-    mapping: { name: nameAttr.pid },
+    name: "Author",
+    attributes: [nameAttr],
 })
 
 function makeRecord(localID: LocalID, name: string) {
-    const record = new ConcreteLocalFDORecord(localID)
+    const record = new DefaultLocalFDORecord(localID)
     record.addProfile(authorProfile, { name })
     return record
 }

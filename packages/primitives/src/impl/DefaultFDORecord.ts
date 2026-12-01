@@ -9,7 +9,7 @@ import {
     type ReferenceDeclaration,
     type WithMarkers,
 } from "../types.js"
-import { toArray } from "../utils.js"
+import { isComplete, toArray } from "../utils.js"
 import { isKeep, isReference, isSkip } from "./markers.js"
 import type {
     AttributeAnyType,
@@ -26,9 +26,10 @@ import {
     ProfileAttribute,
     TypeAttribute,
 } from "../type-system/attributes.js"
+
 /**
  * Base implementation of the {@link FDORecord} interface. Can hold a PID to be
- * a {@link CompleteFDORecord} (use {@link isPublished} to check).
+ * a {@link CompleteFDORecord} (use {@link isComplete} to check).
  *
  * Consider using {@link DefaultLocalFDORecord} if you are creating FDOs
  */

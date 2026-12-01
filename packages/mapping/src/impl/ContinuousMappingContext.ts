@@ -7,20 +7,20 @@ import type {
     FDOGraph,
     LocalFDORecord,
     PID,
-    PublishedLocalFDORecord,
+    CompleteLocalFDORecord,
     ReadOnlyFDOGraph,
 } from "@fdo-sdk/primitives"
 import {
-    ConcreteLocalFDORecord,
     type FDORecord,
     LocalFDOGraph,
     type LocalID,
 } from "@fdo-sdk/primitives"
 import { PublishedFDOGraph } from "@fdo-sdk/primitives"
+import { DefaultLocalFDORecord } from "@fdo-sdk/primitives"
 
 export class ContinuousMappingContext implements MappingContext {
     readonly #localGraph = new LocalFDOGraph()
-    #remoteGraph: ReadOnlyFDOGraph<PublishedLocalFDORecord> =
+    #remoteGraph: ReadOnlyFDOGraph<CompleteLocalFDORecord> =
         new PublishedFDOGraph()
     #hasResolvedRemoteGraph = false
 
@@ -34,8 +34,12 @@ export class ContinuousMappingContext implements MappingContext {
         return this.#localGraph
     }
 
-    get remoteGraph(): ReadOnlyFDOGraph<PublishedLocalFDORecord> {
-        return structuredClone(this.#remoteGraph)
+    get remoteGraph(): ReadOnlyFDOGraph<CompleteLocalFDORecord> {
+        const copy = new PublishedFDOGraph<CompleteLocalFDORecord>()
+        for (const record of this.#remoteGraph.getRecords()) {
+            copy.addRecord(record)
+        }
+        return copy
     }
 
     async resolveRemoteGraph(resolver: ContinuousResolveAdapter) {
@@ -46,7 +50,7 @@ export class ContinuousMappingContext implements MappingContext {
     }
 
     newRecord(localID: LocalID): FDORecord {
-        const record = new ConcreteLocalFDORecord(localID)
+        const record = new DefaultLocalFDORecord(localID)
         this.#localGraph.addRecord(record)
         return record
     }

@@ -17,7 +17,6 @@ export const EXAMPLES: Example[] = [
 // graph on the right shows the current state of the store after every
 // publish.
 import {
-    ConcreteLocalFDORecord,
     LocalFDOGraph,
     keep,
     referenceBidi,
@@ -212,7 +211,7 @@ await backend.publishContinuous(updateResult)
         source: `// Records do not need profiles: plain attributes and references are
 // enough. This example shows the raw record API of the primitives package
 // with the attributes of @fdo-sdk/simple-types.
-import { ConcreteLocalFDORecord, LocalFDOGraph } from "@fdo-sdk/primitives"
+import { LocalFDOGraph } from "@fdo-sdk/primitives"
 import { SIMPLE_ATTRIBUTES } from "@fdo-sdk/simple-types"
 import { PlaygroundBackend } from "@fdo-sdk/playground"
 

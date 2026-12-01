@@ -1,8 +1,8 @@
 import type {
+    CompleteFDORecord,
     FDORecord,
     LocalID,
     PID,
-    PublishedFDORecord,
     ReadOnlyFDOGraph,
 } from "@fdo-sdk/primitives"
 import {
@@ -107,7 +107,7 @@ export class PlaygroundBackend extends LocalTestingBackend {
 
     override async publishGraph(
         graph: ReadOnlyFDOGraph<FDORecord>,
-    ): Promise<ReadOnlyFDOGraph<PublishedFDORecord>> {
+    ): Promise<ReadOnlyFDOGraph<CompleteFDORecord>> {
         const pending: PendingPublish[] = graph.getRecords().map((record) => ({
             record,
             kind: record.PID ? ("updated" as const) : ("created" as const),
@@ -121,7 +121,7 @@ export class PlaygroundBackend extends LocalTestingBackend {
 
     override async publishRecord(
         record: FDORecord,
-    ): Promise<PublishedFDORecord> {
+    ): Promise<CompleteFDORecord> {
         const kind: "created" | "updated" = record.PID ? "updated" : "created"
 
         const published = await super.publishRecord(record)
@@ -135,12 +135,12 @@ export class PlaygroundBackend extends LocalTestingBackend {
      * through this class. This is the state the playground shows as the
      * published graph.
      */
-    async getAllRecords(): Promise<PublishedFDORecord[]> {
+    async getAllRecords(): Promise<CompleteFDORecord[]> {
         const resolved = await Promise.all(
             [...PlaygroundBackend.#pids].map((pid) => this.resolveRecord(pid)),
         )
         return resolved.filter(
-            (record): record is PublishedFDORecord => record !== undefined,
+            (record): record is CompleteFDORecord => record !== undefined,
         )
     }
 

@@ -245,8 +245,8 @@ export interface ReadOnlyFDORecord {
      * Get a list of outgoing references from this record to other records. Locally
      * used to realize bidirectional references when the FDO Graph is published.
      *
-     * Only contains references that were added to this record using {@link addReference}
-     * or {@link addReferenceBidi} or similar
+     * Only contains references that were added to this record using {@link FDORecord.addReference}
+     * or {@link FDORecord.addReferenceBidi} or similar
      */
     getReferences(): ReferenceDeclaration[]
 

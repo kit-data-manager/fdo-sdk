@@ -1,8 +1,8 @@
 import type {
     LocalFDORecord,
     PID,
-    PublishedLocalFDORecord,
     ReadOnlyFDOGraph,
+    CompleteLocalFDORecord,
 } from "@fdo-sdk/primitives"
 
 /**
@@ -25,6 +25,6 @@ export type ContinuousPublishResult = {
      * the high level FDO record that represents the mapping.
      */
     mappingPID: PID
-    graph: ReadOnlyFDOGraph<PublishedLocalFDORecord>
+    graph: ReadOnlyFDOGraph<CompleteLocalFDORecord>
     deleted: PID[]
 }

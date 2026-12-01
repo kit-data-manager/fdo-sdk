@@ -204,9 +204,9 @@ describe("runScript", () => {
     it("exposes @fdo-sdk/simple-types to user scripts", async () => {
         const outcome = await runScript(
             [
-                'import { ConcreteLocalFDORecord } from "@fdo-sdk/primitives"',
+                'import { DefaultLocalFDORecord } from "@fdo-sdk/primitives"',
                 'import { SIMPLE_ATTRIBUTES, SIMPLE_PROFILES } from "@fdo-sdk/simple-types"',
-                'const record = new ConcreteLocalFDORecord("LOCAL/one")',
+                'const record = new DefaultLocalFDORecord("LOCAL/one")',
                 "record.addProfile(SIMPLE_PROFILES.DATA_OBJECT, {",
                 '    dataObjectLocation: "https://example.org/data/one.nc",',
                 '    dataObjectLicense: "CC-BY-4.0",',
@@ -228,10 +228,10 @@ describe("runScript", () => {
         const snapshots: GraphSnapshot[] = []
         const outcome = await runScript(
             [
-                'import { ConcreteLocalFDORecord, LocalFDOGraph } from "@fdo-sdk/primitives"',
+                'import { DefaultLocalFDORecord, LocalFDOGraph } from "@fdo-sdk/primitives"',
                 'import { PlaygroundBackend } from "@fdo-sdk/playground"',
                 "const backend = PlaygroundBackend.getInstance()",
-                'const record = new ConcreteLocalFDORecord("LOCAL/one")',
+                'const record = new DefaultLocalFDORecord("LOCAL/one")',
                 'record.set("attr/name", "one")',
                 "const graph = new LocalFDOGraph()",
                 "graph.addRecord(record)",
@@ -259,10 +259,10 @@ describe("runScript", () => {
         PlaygroundBackend.resetStore()
         const outcome = await runScript(
             [
-                'import { ConcreteLocalFDORecord, LocalFDOGraph } from "@fdo-sdk/primitives"',
+                'import { DefaultLocalFDORecord, LocalFDOGraph } from "@fdo-sdk/primitives"',
                 'import { PlaygroundBackend } from "@fdo-sdk/playground"',
                 "const backend = PlaygroundBackend.getInstance()",
-                'const record = new ConcreteLocalFDORecord("LOCAL/one")',
+                'const record = new DefaultLocalFDORecord("LOCAL/one")',
                 'record.set("attr/name", "one")',
                 "const graph = new LocalFDOGraph()",
                 "graph.addRecord(record)",

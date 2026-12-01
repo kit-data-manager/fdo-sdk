@@ -1,69 +1,125 @@
 import { describe, expect, it } from "vitest"
-import { ConcreteFDORecord } from "@fdo-sdk/primitives"
 import {
-    FDO_PROFILES,
-    FDO_TYPES,
-    SIMPLE_ATTRIBUTES,
-    SIMPLE_PROFILES,
-} from "../src/index.js"
+    DefaultFDORecord,
+    DefaultLocalFDORecord,
+    reference,
+} from "@fdo-sdk/primitives"
+import { SIMPLE_ATTRIBUTES, SIMPLE_PROFILES } from "../src/index.js"
+
+const PROFILE_PIDS: Record<string, string> = {
+    CORE: "0.SIMPLE/CORE",
+    DATA_OBJECT: "0.SIMPLE/DATA_OBJECT",
+    SOFTWARE: "0.SIMPLE/SOFTWARE",
+    PUBLICATION: "0.SIMPLE/PUBLICATION",
+}
 
 describe("SIMPLE_PROFILES", () => {
-    it("uses the profile identifiers", () => {
-        for (const [key, pid] of Object.entries(FDO_PROFILES)) {
-            expect(
-                SIMPLE_PROFILES[key as keyof typeof SIMPLE_PROFILES].def.pid,
-            ).toBe(pid)
+    it("uses the simple profile PIDs", () => {
+        expect(Object.keys(SIMPLE_PROFILES)).toEqual(Object.keys(PROFILE_PIDS))
+        for (const [key, profile] of Object.entries(SIMPLE_PROFILES)) {
+            expect(profile.pid).toBe(PROFILE_PIDS[key])
         }
     })
 
-    it("maps every attribute to an existing attribute PID", () => {
+    it("declares every profile attribute as a simple-type attribute", () => {
         const attributePIDs = new Set(
             Object.values(SIMPLE_ATTRIBUTES).map((attribute) => attribute.pid),
         )
         for (const profile of Object.values(SIMPLE_PROFILES)) {
-            for (const attributeName of Object.keys(profile.def.mapping)) {
-                const pid = profile.mapAttributeNameToPID(attributeName)
-                expect(attributePIDs.has(pid)).toBe(true)
+            for (const attribute of profile.attributes) {
+                expect(attributePIDs.has(attribute.pid)).toBe(true)
             }
         }
     })
 
-    it("resolves attribute names back from PIDs", () => {
+    it("uses attribute definitions whose names match the SIMPLE_ATTRIBUTES entries", () => {
         for (const profile of Object.values(SIMPLE_PROFILES)) {
-            for (const [attributeName, pid] of Object.entries(
-                profile.def.mapping,
-            )) {
-                expect(profile.mapPIDToAttributeName(pid)).toBe(attributeName)
+            for (const attribute of profile.attributes) {
+                const matching = Object.values(SIMPLE_ATTRIBUTES).find(
+                    (candidate) => candidate.pid === attribute.pid,
+                )
+                expect(matching?.name).toBe(attribute.name)
             }
         }
     })
 
-    it("throws for unknown PIDs and attribute names", () => {
-        const profile = SIMPLE_PROFILES.CORE
-        expect(() => profile.mapPIDToAttributeName("unknown/pid")).toThrow()
-        expect(() => profile.mapAttributeNameToPID("unknown")).toThrow()
-    })
-
-    it("includes the PROFILE attribute in every profile (as profileAttributePID)", () => {
-        for (const profile of Object.values(SIMPLE_PROFILES)) {
-            expect(profile.def.profileAttributePID).toBe(FDO_TYPES.PROFILE)
-        }
-    })
-
-    it("can be applied to FDO records", () => {
-        const record = new ConcreteFDORecord()
+    it("can be applied to FDO records and registers the profile PID at 0.FDO/Profile", () => {
+        const record = new DefaultFDORecord()
         record.addProfile(SIMPLE_PROFILES.SOFTWARE, {
-            softwareRepositoryType: "GitHub",
+            softwareRepositoryType: "git",
             softwareLocation: "https://github.com/example/example",
             softwareLicense: "MIT",
             readmeLocation: "https://example.com/README.md",
         })
-        expect(record.getProfiles()).toEqual([FDO_PROFILES.SOFTWARE])
-        expect(record.get(SIMPLE_ATTRIBUTES.PROFILE)).toBe(
-            FDO_PROFILES.SOFTWARE,
-        )
+        expect(record.getProfile()).toBe("0.SIMPLE/SOFTWARE")
         expect(record.get(SIMPLE_ATTRIBUTES.SOFTWARE_LOCATION)).toBe(
             "https://github.com/example/example",
+        )
+        expect(record.get("0.SIMPLE/SOFTWARE_LOCATION")).toBe(
+            "https://github.com/example/example",
+        )
+    })
+
+    it("leaves optional attributes out when they are not provided", () => {
+        const record = new DefaultFDORecord()
+        record.addProfile(SIMPLE_PROFILES.DATA_OBJECT, {
+            dataObjectLocation: "https://example.org/data/measurements.nc",
+            dataObjectLicense: "CC-BY-4.0",
+            mimeType: "application/netcdf",
+        })
+        expect(record.get("0.SIMPLE/MIME_TYPE")).toBe("application/netcdf")
+        expect(record.has("0.SIMPLE/IS_PART_OF")).toBe(false)
+        expect(record.has("0.SIMPLE/CREATED_WITH_SOFTWARE")).toBe(false)
+    })
+
+    it("appends the profile PID when multiple profiles are applied", () => {
+        const record = new DefaultFDORecord()
+        record.addProfile(SIMPLE_PROFILES.CORE, {
+            owner: "Jane Doe",
+            helmholtzResearchField: "Earth and Environment",
+        })
+        record.addProfile(SIMPLE_PROFILES.SOFTWARE, {
+            softwareRepositoryType: "git",
+            softwareLocation: "https://github.com/example/example",
+            softwareLicense: "MIT",
+        })
+        expect(record.getProfile()).toEqual([
+            "0.SIMPLE/CORE",
+            "0.SIMPLE/SOFTWARE",
+        ])
+    })
+
+    it("adds references to other records through profile reference attributes", () => {
+        const software = new DefaultLocalFDORecord("LOCAL/software/tools")
+        const data = new DefaultLocalFDORecord("LOCAL/data-object/measurements")
+        data.addProfile(SIMPLE_PROFILES.DATA_OBJECT, {
+            dataObjectLocation: "https://example.org/data/measurements.nc",
+            dataObjectLicense: "CC-BY-4.0",
+            mimeType: "application/netcdf",
+            createdWithSoftware: reference(software),
+        })
+        expect(data.get(SIMPLE_ATTRIBUTES.CREATED_WITH_SOFTWARE)).toBe(
+            "LOCAL/software/tools",
+        )
+        expect(data.getReferences()).toEqual([
+            {
+                direction: "uni",
+                fromAttribute: "0.SIMPLE/CREATED_WITH_SOFTWARE",
+                toRecord: "LOCAL/software/tools",
+            },
+        ])
+    })
+
+    it("can be applied to an FDO record in a graph", () => {
+        const record = new DefaultLocalFDORecord("LOCAL/software/climate-tools")
+        record.addProfile(SIMPLE_PROFILES.SOFTWARE, {
+            softwareRepositoryType: "git",
+            softwareLocation: "https://github.com/example/climate-tools",
+            softwareLicense: "MIT",
+        })
+        expect(record.getProfile()).toBe("0.SIMPLE/SOFTWARE")
+        expect(record.get(SIMPLE_ATTRIBUTES.SOFTWARE_LOCATION)).toBe(
+            "https://github.com/example/climate-tools",
         )
     })
 })

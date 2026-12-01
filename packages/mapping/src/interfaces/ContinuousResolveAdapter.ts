@@ -2,7 +2,7 @@ import type {
     ResolveAdapter,
     PID,
     ReadOnlyFDOGraph,
-    PublishedLocalFDORecord,
+    CompleteLocalFDORecord,
 } from "@fdo-sdk/primitives"
 
 /**
@@ -21,5 +21,5 @@ export interface ContinuousResolveAdapter extends ResolveAdapter {
      */
     resolveMappingRecords(
         mappingPID: PID,
-    ): Promise<ReadOnlyFDOGraph<PublishedLocalFDORecord>>
+    ): Promise<ReadOnlyFDOGraph<CompleteLocalFDORecord>>
 }
