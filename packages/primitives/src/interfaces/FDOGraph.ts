@@ -1,6 +1,6 @@
 import type { FDORecord, ReadOnlyFDORecord } from "./FDORecord.js"
 import type { LocalID, PID } from "../types.js"
-import type { AttributeAnyType } from "./Attribute.js"
+import type { AttributeAnyType } from "./AttributeDef.js"
 
 export type FDOGraphAddRecordOptions = Partial<{
     /**

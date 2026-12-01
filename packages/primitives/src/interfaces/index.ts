@@ -1,6 +1,6 @@
 export * from "./FDORecord.js"
 export * from "./FDOGraph.js"
-export * from "./Attribute.js"
+export * from "./AttributeDef.js"
 export * from "./Profile.js"
 export * from "./PublishAdapter.js"
 export * from "./ResolveAdapter.js"

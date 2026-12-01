@@ -5,7 +5,7 @@ import type {
     ReferenceMarker,
     SkipMarker,
 } from "../types.js"
-import type { Attribute, IdentifiableFDORecord } from "../interfaces/index.js"
+import type { IdentifiableFDORecord } from "../interfaces/index.js"
 import { getRecordIdentifier } from "../utils.js"
 import type { DefaultAttributeDef } from "../interfaces/index.js"
 

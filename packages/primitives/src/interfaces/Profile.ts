@@ -2,7 +2,7 @@ import {
     type AttributeAnyType,
     type AttributeDef,
     type CardinalityType,
-} from "./Attribute.js"
+} from "./AttributeDef.js"
 import type { PID } from "../types.js"
 
 /**

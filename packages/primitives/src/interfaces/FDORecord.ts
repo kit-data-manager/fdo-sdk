@@ -4,7 +4,7 @@ import type {
     ReferenceDeclaration,
     WithMarkers,
 } from "../types.js"
-import type { Attribute } from "./Attribute.js"
+import type { Attribute } from "../index.js"
 import type {
     AttributeAnyType,
     AttributeDef,
@@ -13,7 +13,7 @@ import type {
     CardinalityType,
     DefaultAttributeDef,
     Simplify,
-} from "./Attribute.js"
+} from "./AttributeDef.js"
 import type { ProfileDef } from "./Profile.js"
 import {
     DataAttribute,

@@ -1,4 +1,4 @@
-import type { DefaultAttributeDef } from "./Attribute.js"
+import type { DefaultAttributeDef } from "./AttributeDef.js"
 import type { PID } from "../types.js"
 import type { ProfileDef } from "./Profile.js"
 

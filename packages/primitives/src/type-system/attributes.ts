@@ -1,4 +1,4 @@
-import { Attribute } from "../interfaces/Attribute.js"
+import { Attribute } from "../impl/index.js"
 
 export const TypeAttribute = Attribute.makeAttrRef({
     name: "FDO_type",
