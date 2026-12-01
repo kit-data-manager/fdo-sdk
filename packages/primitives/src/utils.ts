@@ -2,8 +2,8 @@ import type {
     FDORecord,
     IdentifiableFDORecord,
     LocalFDORecord,
-    PublishedFDORecord,
-    PublishedLocalFDORecord,
+    CompleteFDORecord,
+    CompleteLocalFDORecord,
 } from "./interfaces/index.js"
 
 export function toArray<T>(val: T | T[]): T[] {
@@ -18,13 +18,13 @@ export function isLocal(record: FDORecord): record is LocalFDORecord {
     return "localID" in record
 }
 
-export function isPublished(record: FDORecord): record is PublishedFDORecord {
+export function isPublished(record: FDORecord): record is CompleteFDORecord {
     return record.PID !== undefined
 }
 
 export function isPublishedMapped(
     record: FDORecord,
-): record is PublishedLocalFDORecord {
+): record is CompleteLocalFDORecord {
     return isLocal(record) && isPublished(record)
 }
 

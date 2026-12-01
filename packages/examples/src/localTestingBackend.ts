@@ -23,7 +23,7 @@
  * `FDORecord`, `Profile`, ...) so the example would work unchanged with a
  * different context or backend implementation. The only concrete classes used
  * are `ConcreteMappingContext` (constructed, then consumed as
- * `MappingContext`), `ConcreteProfile` (the standard way to define a
+ * `MappingContext`), `DefaultProfile` (the standard way to define a
  * profile) and `LocalTestingBackend` itself — the latter also exposes
  * `resetStore()` as a static method that no interface covers.
  */

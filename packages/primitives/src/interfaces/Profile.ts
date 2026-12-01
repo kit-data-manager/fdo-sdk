@@ -1,9 +1,33 @@
-import type { ProfileDefinition } from "./ProfileDefinition.js"
-import type { PID, ProfileAttributes } from "../types.js"
+import {
+    type AttributeAnyType,
+    type AttributeDef,
+    type CardinalityType,
+} from "./Attribute.js"
+import type { PID } from "../types.js"
 
-export interface Profile<A extends ProfileAttributes> {
-    readonly def: ProfileDefinition<A>
+export interface ProfileDef<
+    Attributes extends readonly AttributeDef<
+        string,
+        AttributeAnyType,
+        CardinalityType
+    >[],
+> {
+    pid: PID
+    attributes: Attributes
+    name?: string | string[]
+    description?: string | string[]
+    denyAdditionalAttributes?: boolean
+}
 
-    mapPIDToAttributeName(pid: PID): string
-    mapAttributeNameToPID(attributeName: string): PID
+export const Profile = {
+    make<
+        Attributes extends readonly AttributeDef<
+            string,
+            AttributeAnyType,
+            CardinalityType
+        >[],
+        UsedProfile extends ProfileDef<Attributes>,
+    >(details: UsedProfile): UsedProfile {
+        return details
+    },
 }

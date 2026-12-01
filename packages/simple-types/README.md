@@ -81,5 +81,5 @@ attributes).
 ## Writing your own types
 
 For real data, define your own `ProfileDefinition` and instantiate it with
-`ConcreteProfile` from `@fdo-sdk/primitives`. The simple types are a model for
+`DefaultProfile` from `@fdo-sdk/primitives`. The simple types are a model for
 how to do that, not a fixed vocabulary.

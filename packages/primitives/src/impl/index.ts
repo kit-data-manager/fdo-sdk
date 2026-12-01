@@ -1,6 +1,5 @@
-export { ConcreteLocalFDORecord } from "./ConcreteLocalFDORecord.js"
-export { ConcreteFDORecord } from "./ConcreteFDORecord.js"
-export { ConcreteProfile } from "./ConcreteProfile.js"
+export { DefaultLocalFDORecord } from "./DefaultLocalFDORecord.js"
+export { DefaultFDORecord } from "./DefaultFDORecord.js"
 export { LocalFDOGraph } from "./LocalFDOGraph.js"
 export { PublishedFDOGraph } from "./PublishedFDOGraph.js"
 export * from "./markers.js"

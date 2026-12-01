@@ -197,3 +197,7 @@ pnpm test:stream     # same as test, with interleaved output
 pnpm --filter @fdo-sdk/primitives test
 pnpm --filter @fdo-sdk/playground dev
 ```
+# Attributions
+
+The packages of this repository are built on the basis of the [FAIR Digital Objects Architecture Specification](https://fairdo-org.github.io/fdo-architecture-spec/) (CC-BY 4.0 License) and may use excerpts of the specification in method and parameter descriptions. These excerpts may be
+adapted to read properly in their specific context. This package is not endorsed by the FDO Forum.

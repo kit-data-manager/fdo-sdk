@@ -3,22 +3,13 @@
  * Care must be taken to ensure the local identifier is always unique and always the same for each
  * thing that will be represented as an FDO record.
  */
-export type LocalID = `LOCAL/${string}` | `EXTERNAL/${string}`
+export type LocalID = `LOCAL/${string}`
 
 /**
  * The PID is the globally unique and persistent identifier of a published FDO record. Its structure
  * depends on the FDO flavor.
  */
 export type PID = string
-
-/**
- * Possible values of attributes within an FDO record
- */
-export type RecordValue = string | string[]
-
-export type ProfileAttributes = {
-    [key: string]: RecordValue
-}
 
 export type KeepMarker = { mark: "keep" }
 export type SkipMarker = { mark: "skip" }
@@ -30,31 +21,15 @@ export type ReferenceMarker = {
 }
 
 /**
- * Attribute markers are used in {@link FDORecord.addProfile} to allow declaring
- * skipped (see {@link skip}), kept (see {@link keep}) or referenced (see {@link reference}) attribute inline in the profile attribute
- * definition.
+ * @internal
  */
-export type AttributeMarker = KeepMarker | SkipMarker | ReferenceMarker
+type AddMarker<T> = T | KeepMarker | SkipMarker
 
 /**
  * @internal
  */
-type AddMarker<T> = T extends (infer InnerType)[]
-    ? AttributeMarker | (InnerType | ReferenceMarker)[]
-    : T | AttributeMarker
-
-/**
- * @internal
- */
-export type WithMarkers<P extends ProfileAttributes> = {
+export type WithMarkers<P extends object> = {
     [key in keyof P]: AddMarker<P[key]>
-}
-
-/**
- * @internal
- */
-export type AttributeToPID<P extends ProfileAttributes> = {
-    -readonly [key in keyof P]-?: PID
 }
 
 export type UniReferenceDeclaration = {
@@ -68,6 +43,7 @@ export type UniReferenceDeclaration = {
      */
     toRecord: LocalID | PID
 }
+
 export type BidiReferenceDeclaration = {
     direction: "bidi"
     /**

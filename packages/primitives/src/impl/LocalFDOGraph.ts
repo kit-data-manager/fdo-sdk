@@ -1,10 +1,11 @@
 import type {
+    AttributeAnyType,
     FDOGraph,
     FDOGraphAddRecordOptions,
     LocalFDORecord,
 } from "../interfaces/index.js"
-import type { LocalID, PID, RecordValue } from "../types.js"
-import { ConcreteLocalFDORecord } from "./ConcreteLocalFDORecord.js"
+import type { LocalID, PID } from "../types.js"
+import { DefaultLocalFDORecord } from "./DefaultLocalFDORecord.js"
 
 /**
  * A graph of locally created FDO records than can be used without PIDs
@@ -39,7 +40,7 @@ export class LocalFDOGraph implements FDOGraph<LocalFDORecord> {
         localID: LocalID,
         options?: FDOGraphAddRecordOptions,
     ): LocalFDORecord {
-        const record = new ConcreteLocalFDORecord(localID)
+        const record = new DefaultLocalFDORecord(localID)
         this.addRecord(record, options)
         return record
     }
@@ -102,7 +103,7 @@ export class LocalFDOGraph implements FDOGraph<LocalFDORecord> {
             .join("\n")
     }
 
-    toJSON(): Record<string, Record<string, RecordValue>>[] {
+    toJSON(): Record<string, Record<string, AttributeAnyType>>[] {
         const entries = this.getRecords().map((record) => [
             `${record.localID} - ${record.PID || "unpublished"}`,
             record.toJSON(),

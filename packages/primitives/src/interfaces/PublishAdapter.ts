@@ -1,5 +1,5 @@
 import type { ReadOnlyFDOGraph } from "./FDOGraph.js"
-import type { FDORecord, PublishedFDORecord } from "./FDORecord.js"
+import type { FDORecord, CompleteFDORecord } from "./FDORecord.js"
 
 /**
  * Publishes records to a backend that assigns PIDs.
@@ -19,9 +19,9 @@ export interface PublishAdapter {
      */
     publishGraph(
         graph: ReadOnlyFDOGraph<FDORecord>,
-    ): Promise<ReadOnlyFDOGraph<PublishedFDORecord>>
+    ): Promise<ReadOnlyFDOGraph<CompleteFDORecord>>
     /**
      * Publishes a single record and returns it with its PID.
      */
-    publishRecord(record: FDORecord): Promise<PublishedFDORecord>
+    publishRecord(record: FDORecord): Promise<CompleteFDORecord>
 }

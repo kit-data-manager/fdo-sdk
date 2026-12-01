@@ -48,7 +48,7 @@ out +=
     "/generate-creep-profiles.mjs. Do not edit manually. */\n"
 out +=
     'import type { Attribute, ProfileDefinition, RecordValue } from "@fdo-sdk/primitives"\n'
-out += 'import { ConcreteProfile } from "@fdo-sdk/primitives"\n'
+out += 'import { DefaultProfile } from "@fdo-sdk/primitives"\n'
 out += "\n"
 
 for (const { name, pid, props } of profiles) {
@@ -96,7 +96,7 @@ for (const { name, pid, props } of profiles) {
     out +=
         "export const " +
         name +
-        "Profile = new ConcreteProfile(" +
+        "Profile = new DefaultProfile(" +
         name +
         "ProfileDefinition)\n\n"
 }

@@ -1,15 +1,15 @@
-import type { ReadOnlyFDOGraph } from "../interfaces/index.js"
-import type { PublishedFDORecord } from "../interfaces/index.js"
-import type { LocalID, PID, RecordValue } from "../types.js"
+import type { AttributeAnyType, ReadOnlyFDOGraph } from "../interfaces/index.js"
+import type { CompleteFDORecord } from "../interfaces/index.js"
+import type { LocalID, PID } from "../types.js"
 
 /**
- * A graph of published FDO records. The records are identified by their
+ * A graph of published (and therefore complete) FDO records. The records are identified by their
  * {@link PID}. In contrast to the {@link LocalFDOGraph}, the records of a
  * published graph do not need a local ID: a published record is globally
  * identified by its PID.
  */
 export class PublishedFDOGraph<
-    RecordType extends PublishedFDORecord = PublishedFDORecord,
+    RecordType extends CompleteFDORecord = CompleteFDORecord,
 > implements ReadOnlyFDOGraph<RecordType> {
     private readonly records = new Map<PID, RecordType>()
     private readonly recordsByLocalID = new Map<LocalID, RecordType>()
@@ -38,7 +38,7 @@ export class PublishedFDOGraph<
         return this.getRecords().find(predicate)
     }
 
-    toJSON(): Record<string, Record<string, RecordValue>>[] {
+    toJSON(): Record<string, Record<string, AttributeAnyType>>[] {
         const entries = this.getRecords().map((record) => [
             this.labelOf(record),
             record.toJSON(),

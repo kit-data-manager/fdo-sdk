@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest"
 import type { FDOGraph, LocalFDORecord } from "../src/index.js"
 import type { FDORecord } from "../src/index.js"
-import { LocalFDOGraph, ConcreteLocalFDORecord } from "../src/index.js"
+import { LocalFDOGraph, DefaultLocalFDORecord } from "../src/index.js"
 
 describe("LocalFDOGraph", () => {
     describe("construction", () => {
@@ -14,8 +14,8 @@ describe("LocalFDOGraph", () => {
     describe("addRecord / getRecords", () => {
         it("returns all added records", () => {
             const graph: FDOGraph<LocalFDORecord> = new LocalFDOGraph()
-            const a: FDORecord = new ConcreteLocalFDORecord("LOCAL/1", "rec/a")
-            const b: FDORecord = new ConcreteLocalFDORecord("LOCAL/2")
+            const a: FDORecord = new DefaultLocalFDORecord("LOCAL/1", "rec/a")
+            const b: FDORecord = new DefaultLocalFDORecord("LOCAL/2")
             graph.addRecord(a)
             graph.addRecord(b)
             expect(graph.getRecords()).toEqual([a, b])
@@ -23,7 +23,7 @@ describe("LocalFDOGraph", () => {
 
         it("returns a new array each time (mutating it does not affect the graph)", () => {
             const graph: FDOGraph<LocalFDORecord> = new LocalFDOGraph()
-            graph.addRecord(new ConcreteLocalFDORecord("LOCAL/1"))
+            graph.addRecord(new DefaultLocalFDORecord("LOCAL/1"))
             const records = graph.getRecords()
             records.pop()
             expect(graph.getRecords()).toHaveLength(1)
@@ -31,9 +31,9 @@ describe("LocalFDOGraph", () => {
 
         it("throws when a record with the same id already exists", () => {
             const graph: FDOGraph<LocalFDORecord> = new LocalFDOGraph()
-            const original = new ConcreteLocalFDORecord("LOCAL/1", "rec/a")
+            const original = new DefaultLocalFDORecord("LOCAL/1", "rec/a")
             graph.addRecord(original)
-            const replacement: FDORecord = new ConcreteLocalFDORecord("LOCAL/1")
+            const replacement: FDORecord = new DefaultLocalFDORecord("LOCAL/1")
             expect(() => graph.addRecord(replacement)).toThrow()
             expect(graph.getRecords()).toEqual([original])
             expect(graph.getRecord("LOCAL/1")).toBe(original)
@@ -42,8 +42,8 @@ describe("LocalFDOGraph", () => {
 
         it("replaces an existing record with the same localID when overwrite is true", () => {
             const graph: FDOGraph<LocalFDORecord> = new LocalFDOGraph()
-            graph.addRecord(new ConcreteLocalFDORecord("LOCAL/1", "rec/a"))
-            const replacement: FDORecord = new ConcreteLocalFDORecord("LOCAL/1")
+            graph.addRecord(new DefaultLocalFDORecord("LOCAL/1", "rec/a"))
+            const replacement: FDORecord = new DefaultLocalFDORecord("LOCAL/1")
             graph.addRecord(replacement, { overwrite: true })
             expect(graph.getRecords()).toEqual([replacement])
             expect(graph.getRecord("LOCAL/1")).toBe(replacement)
@@ -52,9 +52,9 @@ describe("LocalFDOGraph", () => {
 
         it("does not re-index the PID when a record with the same localID is replaced and overwrite is false", () => {
             const graph: LocalFDOGraph = new LocalFDOGraph()
-            graph.addRecord(new ConcreteLocalFDORecord("LOCAL/1", "rec/a"))
+            graph.addRecord(new DefaultLocalFDORecord("LOCAL/1", "rec/a"))
             expect(() =>
-                graph.addRecord(new ConcreteLocalFDORecord("LOCAL/1", "rec/b")),
+                graph.addRecord(new DefaultLocalFDORecord("LOCAL/1", "rec/b")),
             ).toThrow()
             expect(graph.getRecord("rec/a")?.localID).toBe("LOCAL/1")
             expect(graph.getRecord("rec/b")).toBeUndefined()
@@ -62,8 +62,8 @@ describe("LocalFDOGraph", () => {
 
         it("re-indexes the PID when a record with the same localID is replaced and overwrite is true", () => {
             const graph: LocalFDOGraph = new LocalFDOGraph()
-            graph.addRecord(new ConcreteLocalFDORecord("LOCAL/1", "rec/a"))
-            graph.addRecord(new ConcreteLocalFDORecord("LOCAL/1", "rec/b"), {
+            graph.addRecord(new DefaultLocalFDORecord("LOCAL/1", "rec/a"))
+            graph.addRecord(new DefaultLocalFDORecord("LOCAL/1", "rec/b"), {
                 overwrite: true,
             })
             expect(graph.getRecord("rec/a")).toBeUndefined()
@@ -94,28 +94,28 @@ describe("LocalFDOGraph", () => {
     describe("getRecord", () => {
         it("finds a record by localID", () => {
             const graph: FDOGraph<LocalFDORecord> = new LocalFDOGraph()
-            const r: FDORecord = new ConcreteLocalFDORecord("LOCAL/1", "rec/a")
+            const r: FDORecord = new DefaultLocalFDORecord("LOCAL/1", "rec/a")
             graph.addRecord(r)
             expect(graph.getRecord("LOCAL/1")).toBe(r)
         })
 
         it("finds a record by PID", () => {
             const graph: FDOGraph<LocalFDORecord> = new LocalFDOGraph()
-            const r: FDORecord = new ConcreteLocalFDORecord("LOCAL/1", "rec/a")
+            const r: FDORecord = new DefaultLocalFDORecord("LOCAL/1", "rec/a")
             graph.addRecord(r)
             expect(graph.getRecord("rec/a")).toBe(r)
         })
 
         it("finds a PID-less record by localID", () => {
             const graph: FDOGraph<LocalFDORecord> = new LocalFDOGraph()
-            const r: FDORecord = new ConcreteLocalFDORecord("LOCAL/1")
+            const r: FDORecord = new DefaultLocalFDORecord("LOCAL/1")
             graph.addRecord(r)
             expect(graph.getRecord("LOCAL/1")).toBe(r)
         })
 
         it("returns undefined for an unknown id", () => {
             const graph: FDOGraph<LocalFDORecord> = new LocalFDOGraph()
-            graph.addRecord(new ConcreteLocalFDORecord("LOCAL/1", "rec/a"))
+            graph.addRecord(new DefaultLocalFDORecord("LOCAL/1", "rec/a"))
             expect(graph.getRecord("LOCAL/missing")).toBeUndefined()
             expect(graph.getRecord("rec/missing")).toBeUndefined()
         })
@@ -124,14 +124,14 @@ describe("LocalFDOGraph", () => {
     describe("removeRecord", () => {
         it("removes a PID-less record by localID", () => {
             const graph: FDOGraph<LocalFDORecord> = new LocalFDOGraph()
-            graph.addRecord(new ConcreteLocalFDORecord("LOCAL/1"))
+            graph.addRecord(new DefaultLocalFDORecord("LOCAL/1"))
             graph.removeRecord("LOCAL/1")
             expect(graph.getRecords()).toEqual([])
         })
 
         it("removes a record by PID and clears both lookups", () => {
             const graph: FDOGraph<LocalFDORecord> = new LocalFDOGraph()
-            graph.addRecord(new ConcreteLocalFDORecord("LOCAL/1", "rec/a"))
+            graph.addRecord(new DefaultLocalFDORecord("LOCAL/1", "rec/a"))
             graph.removeRecord("rec/a")
             expect(graph.getRecords()).toEqual([])
             expect(graph.getRecord("LOCAL/1")).toBeUndefined()
@@ -140,11 +140,11 @@ describe("LocalFDOGraph", () => {
 
         it("only removes the matching record when multiple exist", () => {
             const graph: FDOGraph<LocalFDORecord> = new LocalFDOGraph()
-            const keep: FDORecord = new ConcreteLocalFDORecord(
+            const keep: FDORecord = new DefaultLocalFDORecord(
                 "LOCAL/2",
                 "rec/b",
             )
-            graph.addRecord(new ConcreteLocalFDORecord("LOCAL/1", "rec/a"))
+            graph.addRecord(new DefaultLocalFDORecord("LOCAL/1", "rec/a"))
             graph.addRecord(keep)
             graph.removeRecord("LOCAL/1")
             expect(graph.getRecords()).toEqual([keep])
@@ -152,7 +152,7 @@ describe("LocalFDOGraph", () => {
 
         it("does nothing for an unknown id", () => {
             const graph: FDOGraph<LocalFDORecord> = new LocalFDOGraph()
-            const r: FDORecord = new ConcreteLocalFDORecord("LOCAL/1")
+            const r: FDORecord = new DefaultLocalFDORecord("LOCAL/1")
             graph.addRecord(r)
             expect(() => graph.removeRecord("rec/missing")).not.toThrow()
             expect(graph.getRecords()).toEqual([r])
@@ -162,8 +162,8 @@ describe("LocalFDOGraph", () => {
     describe("findRecord", () => {
         it("returns the first record matching the predicate", () => {
             const graph: FDOGraph<LocalFDORecord> = new LocalFDOGraph()
-            const a: FDORecord = new ConcreteLocalFDORecord("LOCAL/1", "rec/a")
-            const b: FDORecord = new ConcreteLocalFDORecord("LOCAL/2", "rec/b")
+            const a: FDORecord = new DefaultLocalFDORecord("LOCAL/1", "rec/a")
+            const b: FDORecord = new DefaultLocalFDORecord("LOCAL/2", "rec/b")
             graph.addRecord(a)
             graph.addRecord(b)
             expect(graph.findRecord((r) => r.PID === "rec/b")).toBe(b)
@@ -171,7 +171,7 @@ describe("LocalFDOGraph", () => {
 
         it("returns undefined when no record matches", () => {
             const graph: FDOGraph<LocalFDORecord> = new LocalFDOGraph()
-            graph.addRecord(new ConcreteLocalFDORecord("LOCAL/1"))
+            graph.addRecord(new DefaultLocalFDORecord("LOCAL/1"))
             expect(graph.findRecord(() => false)).toBeUndefined()
         })
     })
@@ -179,11 +179,11 @@ describe("LocalFDOGraph", () => {
     describe("build", () => {
         it("adds a back-reference via the toAttribute on the target record", () => {
             const graph: FDOGraph<LocalFDORecord> = new LocalFDOGraph()
-            const a: LocalFDORecord = new ConcreteLocalFDORecord(
+            const a: LocalFDORecord = new DefaultLocalFDORecord(
                 "LOCAL/1",
                 "rec/a",
             )
-            const b: LocalFDORecord = new ConcreteLocalFDORecord(
+            const b: LocalFDORecord = new DefaultLocalFDORecord(
                 "LOCAL/2",
                 "rec/b",
             )
@@ -199,8 +199,8 @@ describe("LocalFDOGraph", () => {
 
         it("uses the source record's localID as back-reference when it has no PID", () => {
             const graph: FDOGraph<LocalFDORecord> = new LocalFDOGraph()
-            const a: LocalFDORecord = new ConcreteLocalFDORecord("LOCAL/1")
-            const b: LocalFDORecord = new ConcreteLocalFDORecord(
+            const a: LocalFDORecord = new DefaultLocalFDORecord("LOCAL/1")
+            const b: LocalFDORecord = new DefaultLocalFDORecord(
                 "LOCAL/2",
                 "rec/b",
             )
@@ -216,11 +216,11 @@ describe("LocalFDOGraph", () => {
 
         it("resolves the target by localID", () => {
             const graph: FDOGraph<LocalFDORecord> = new LocalFDOGraph()
-            const a: LocalFDORecord = new ConcreteLocalFDORecord(
+            const a: LocalFDORecord = new DefaultLocalFDORecord(
                 "LOCAL/1",
                 "rec/a",
             )
-            const b: LocalFDORecord = new ConcreteLocalFDORecord("LOCAL/2")
+            const b: LocalFDORecord = new DefaultLocalFDORecord("LOCAL/2")
             graph.addRecord(a)
             graph.addRecord(b)
 
@@ -233,11 +233,11 @@ describe("LocalFDOGraph", () => {
 
         it("leaves the forward reference in place on the source record", () => {
             const graph: FDOGraph<LocalFDORecord> = new LocalFDOGraph()
-            const a: LocalFDORecord = new ConcreteLocalFDORecord(
+            const a: LocalFDORecord = new DefaultLocalFDORecord(
                 "LOCAL/1",
                 "rec/a",
             )
-            const b: LocalFDORecord = new ConcreteLocalFDORecord(
+            const b: LocalFDORecord = new DefaultLocalFDORecord(
                 "LOCAL/2",
                 "rec/b",
             )
@@ -254,9 +254,9 @@ describe("LocalFDOGraph", () => {
 
         it("concatenates back-references from multiple sources", () => {
             const graph: FDOGraph<LocalFDORecord> = new LocalFDOGraph()
-            const a: FDORecord = new ConcreteLocalFDORecord("LOCAL/1", "rec/a")
-            const c: FDORecord = new ConcreteLocalFDORecord("LOCAL/3", "rec/c")
-            const b: LocalFDORecord = new ConcreteLocalFDORecord(
+            const a: FDORecord = new DefaultLocalFDORecord("LOCAL/1", "rec/a")
+            const c: FDORecord = new DefaultLocalFDORecord("LOCAL/3", "rec/c")
+            const b: LocalFDORecord = new DefaultLocalFDORecord(
                 "LOCAL/2",
                 "rec/b",
             )
@@ -274,9 +274,9 @@ describe("LocalFDOGraph", () => {
 
         it("does not add back-references for unidirectional references", () => {
             const graph: FDOGraph<LocalFDORecord> = new LocalFDOGraph()
-            const a: FDORecord = new ConcreteLocalFDORecord("LOCAL/1", "rec/a")
-            const c: FDORecord = new ConcreteLocalFDORecord("LOCAL/3", "rec/c")
-            const b: LocalFDORecord = new ConcreteLocalFDORecord(
+            const a: FDORecord = new DefaultLocalFDORecord("LOCAL/1", "rec/a")
+            const c: FDORecord = new DefaultLocalFDORecord("LOCAL/3", "rec/c")
+            const b: LocalFDORecord = new DefaultLocalFDORecord(
                 "LOCAL/2",
                 "rec/b",
             )
@@ -295,7 +295,7 @@ describe("LocalFDOGraph", () => {
 
         it("throws on bidirectional references to records that are not in the local graph", () => {
             const graph: FDOGraph<LocalFDORecord> = new LocalFDOGraph()
-            const a: FDORecord = new ConcreteLocalFDORecord("LOCAL/1", "rec/a")
+            const a: FDORecord = new DefaultLocalFDORecord("LOCAL/1", "rec/a")
             graph.addRecord(a)
 
             a.addReferenceBidi("has/data", "is/dataFor", "LOCAL/missing")
@@ -306,7 +306,7 @@ describe("LocalFDOGraph", () => {
 
         it("throws when built twice or more", () => {
             const graph: FDOGraph<LocalFDORecord> = new LocalFDOGraph()
-            const a: FDORecord = new ConcreteLocalFDORecord("LOCAL/1", "rec/a")
+            const a: FDORecord = new DefaultLocalFDORecord("LOCAL/1", "rec/a")
             graph.addRecord(a)
 
             a.addReference("has/data", "LOCAL/missing")
@@ -320,8 +320,8 @@ describe("LocalFDOGraph", () => {
     describe("toString", () => {
         it("prints all record toStrings separated by newlines", () => {
             const graph: FDOGraph<LocalFDORecord> = new LocalFDOGraph()
-            const a: FDORecord = new ConcreteLocalFDORecord("LOCAL/1", "rec/a")
-            const b: FDORecord = new ConcreteLocalFDORecord("LOCAL/2")
+            const a: FDORecord = new DefaultLocalFDORecord("LOCAL/1", "rec/a")
+            const b: FDORecord = new DefaultLocalFDORecord("LOCAL/2")
             graph.addRecord(a)
             graph.addRecord(b)
             expect(graph.toString()).toBe(`${a.toString()}\n${b.toString()}`)
@@ -336,8 +336,8 @@ describe("LocalFDOGraph", () => {
     describe("toJSON", () => {
         it("returns an array of the record JSON objects", () => {
             const graph: FDOGraph<LocalFDORecord> = new LocalFDOGraph()
-            const a: FDORecord = new ConcreteLocalFDORecord("LOCAL/1")
-            const b: FDORecord = new ConcreteLocalFDORecord("LOCAL/2")
+            const a: FDORecord = new DefaultLocalFDORecord("LOCAL/1")
+            const b: FDORecord = new DefaultLocalFDORecord("LOCAL/2")
             a.set("a/pid", "value-a")
             b.set("b/pid", "value-b")
             graph.addRecord(a)
