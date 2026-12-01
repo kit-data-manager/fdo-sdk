@@ -2,6 +2,7 @@ import type {
     LocalID,
     PID,
     ReferenceDeclaration,
+    ReferenceMarker,
     WithMarkers,
 } from "../types.js"
 import type { Attribute } from "../index.js"
@@ -176,7 +177,9 @@ export interface FDORecord extends ReadOnlyFDORecord {
      * @see {@link FDORecord.addReferenceBidi} for bidirectional references
      */
     addReference(
-        fromAttribute: PID | AttributeDef<string, string, CardinalityType>,
+        fromAttribute:
+            | PID
+            | AttributeDef<string, string | ReferenceMarker, CardinalityType>,
         toRecord: PID | LocalID | IdentifiableFDORecord,
     ): void
 
@@ -191,8 +194,12 @@ export interface FDORecord extends ReadOnlyFDORecord {
      * @see {@link FDORecord.addReference} for unidirectional references
      */
     addReferenceBidi(
-        fromAttribute: PID | AttributeDef<string, string, CardinalityType>,
-        inverseAttribute: PID | AttributeDef<string, string, CardinalityType>,
+        fromAttribute:
+            | PID
+            | AttributeDef<string, string | ReferenceMarker, CardinalityType>,
+        inverseAttribute:
+            | PID
+            | AttributeDef<string, string | ReferenceMarker, CardinalityType>,
         toRecord: PID | LocalID | IdentifiableFDORecord,
     ): void
 }
