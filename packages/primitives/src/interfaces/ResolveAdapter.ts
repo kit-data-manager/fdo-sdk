@@ -1,4 +1,4 @@
-import type { PID, PublishedFDORecord } from "../index.js"
+import type { PID, CompleteFDORecord } from "../index.js"
 
 /**
  * Resolves published records from a backend.
@@ -16,5 +16,5 @@ export interface ResolveAdapter {
      * Resolves a record by its PID, or returns `undefined` if no record with
      * that PID exists.
      */
-    resolveRecord(recordPID: PID): Promise<PublishedFDORecord | undefined>
+    resolveRecord(recordPID: PID): Promise<CompleteFDORecord | undefined>
 }

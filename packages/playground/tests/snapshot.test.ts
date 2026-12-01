@@ -1,32 +1,43 @@
 import { describe, expect, it } from "vitest"
 import {
-    ConcreteLocalFDORecord,
-    ConcreteProfile,
+    Attribute,
+    DefaultLocalFDORecord,
     LocalFDOGraph,
+    Profile,
 } from "@fdo-sdk/primitives"
 import { LocalTestingBackend } from "@fdo-sdk/mapping"
 import { snapshotGraph, snapshotRecords } from "../src/runner/snapshot.js"
 
-const nameAttr = { pid: "attr/name", readableName: "name" }
-const hasAuthorAttr = { pid: "attr/hasAuthor", readableName: "hasAuthor" }
-const authoredAttr = {
+const nameAttr = Attribute.makeSyntax({
+    name: "name",
+    pid: "attr/name",
+    cardinality: "1..1",
+    primitiveDataType: "string",
+})
+const hasAuthorAttr = Attribute.makeAttrRef({
+    name: "hasAuthor",
+    pid: "attr/hasAuthor",
+    cardinality: "0..*",
+})
+const authoredAttr = Attribute.makeAttrRef({
+    name: "authoredDatasets",
     pid: "attr/authoredDatasets",
-    readableName: "authoredDatasets",
-}
+    cardinality: "0..*",
+})
 
-const authorProfile = new ConcreteProfile({
+const authorProfile = Profile.make({
     pid: "profile/author",
-    readableName: "Author",
-    mapping: { name: nameAttr.pid },
+    name: "Author",
+    attributes: [nameAttr],
 })
 
 function buildGraph(): LocalFDOGraph {
     const graph = new LocalFDOGraph()
-    const ada = new ConcreteLocalFDORecord("LOCAL/ada")
+    const ada = new DefaultLocalFDORecord("LOCAL/ada")
     ada.addProfile(authorProfile, { name: "Ada" })
-    const grace = new ConcreteLocalFDORecord("LOCAL/grace")
+    const grace = new DefaultLocalFDORecord("LOCAL/grace")
     grace.addProfile(authorProfile, { name: "Grace" })
-    const dataset = new ConcreteLocalFDORecord("LOCAL/dataset")
+    const dataset = new DefaultLocalFDORecord("LOCAL/dataset")
     dataset.addProfile(authorProfile, { name: "Dataset" })
     dataset.addReferenceBidi(hasAuthorAttr, authoredAttr, "LOCAL/ada")
     dataset.addReference(hasAuthorAttr, "LOCAL/grace")
@@ -118,9 +129,9 @@ describe("snapshotGraph", () => {
 
 describe("snapshotRecords", () => {
     it("snapshots an arbitrary list of records", () => {
-        const a = new ConcreteLocalFDORecord("LOCAL/a")
+        const a = new DefaultLocalFDORecord("LOCAL/a")
         a.set(nameAttr.pid, "A")
-        const b = new ConcreteLocalFDORecord("LOCAL/b")
+        const b = new DefaultLocalFDORecord("LOCAL/b")
         b.set(nameAttr.pid, "B")
 
         const snapshot = snapshotRecords([a, b], "Published graph")
@@ -142,8 +153,8 @@ describe("snapshotRecords", () => {
     })
 
     it("does not duplicate a bidirectional reference that both records declare", () => {
-        const a = new ConcreteLocalFDORecord("LOCAL/a")
-        const b = new ConcreteLocalFDORecord("LOCAL/b")
+        const a = new DefaultLocalFDORecord("LOCAL/a")
+        const b = new DefaultLocalFDORecord("LOCAL/b")
         a.addReferenceBidi(hasAuthorAttr, authoredAttr, "LOCAL/b")
         b.addReferenceBidi(authoredAttr, hasAuthorAttr, "LOCAL/a")
 
@@ -159,7 +170,7 @@ describe("snapshotRecords", () => {
     })
 
     it("keeps a bidirectional reference to a record outside the snapshot", () => {
-        const record = new ConcreteLocalFDORecord("LOCAL/a")
+        const record = new DefaultLocalFDORecord("LOCAL/a")
         record.addReferenceBidi(hasAuthorAttr, authoredAttr, "LOCAL/outside")
 
         const snapshot = snapshotRecords([record], "Local")

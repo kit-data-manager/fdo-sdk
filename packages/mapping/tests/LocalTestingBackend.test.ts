@@ -1,12 +1,12 @@
 import { beforeEach, describe, expect, it } from "vitest"
 import {
-    ConcreteFDORecord,
-    ConcreteLocalFDORecord,
-    ConcreteProfile,
+    Attribute,
+    DefaultFDORecord,
+    DefaultLocalFDORecord,
     LocalFDOGraph,
-    type Attribute,
+    Profile,
+    type LocalFDORecord,
     type PID,
-    type ProfileDefinition,
 } from "@fdo-sdk/primitives"
 import {
     ContinuousMappingContext,
@@ -14,34 +14,42 @@ import {
     type MappingResult,
 } from "../src/index.js"
 
-type TestProfileAttributes = {
-    datasetName: string
-    authors: string | string[]
-}
+const datasetNameAttr = Attribute.makeSyntax({
+    name: "datasetName",
+    pid: "attr/datasetName",
+    cardinality: "1..1",
+    primitiveDataType: "string",
+})
 
-const def: ProfileDefinition<TestProfileAttributes> = {
+const authorsAttr = Attribute.makeSyntax({
+    name: "authors",
+    pid: "attr/authors",
+    cardinality: "0..*",
+    primitiveDataType: "string",
+})
+
+const testProfile = Profile.make({
     pid: "profile/test",
-    readableName: "Test Profile",
-    mapping: {
-        datasetName: "attr/datasetName",
-        authors: "attr/authors",
-    },
-}
+    name: "Test Profile",
+    attributes: [datasetNameAttr, authorsAttr],
+})
 
-const fromAttr: Attribute<string> = {
+const fromAttr = Attribute.makeAttrRef({
+    name: "from",
     pid: "attr/from",
-    readableName: "from",
-}
+    cardinality: "0..*",
+})
 
-const toAttr: Attribute<string> = {
+const toAttr = Attribute.makeAttrRef({
+    name: "to",
     pid: "attr/to",
-    readableName: "to",
-}
+    cardinality: "0..*",
+})
 
 const mappingPID = "TEST/mapping"
 
 function newGraphWithRecords(
-    ...records: ConcreteLocalFDORecord[]
+    ...records: LocalFDORecord[]
 ): LocalFDOGraph {
     const graph = new LocalFDOGraph()
     for (const record of records) graph.addRecord(record)
@@ -53,7 +61,7 @@ function newGraphWithRecords(
  * created by the mapping, the given PIDs are deleted by the mapping.
  */
 function newMappingResult(
-    records: ConcreteLocalFDORecord[] = [],
+    records: LocalFDORecord[] = [],
     deleted: PID[] = [],
     pid: PID = mappingPID,
 ): MappingResult {
@@ -67,7 +75,7 @@ function newMappingResult(
 
 async function publishAll(
     backend: LocalTestingBackend,
-    ...records: ConcreteLocalFDORecord[]
+    ...records: LocalFDORecord[]
 ): Promise<void> {
     await publishFor(backend, mappingPID, ...records)
 }
@@ -75,7 +83,7 @@ async function publishAll(
 async function publishFor(
     backend: LocalTestingBackend,
     pid: PID,
-    ...records: ConcreteLocalFDORecord[]
+    ...records: LocalFDORecord[]
 ): Promise<void> {
     await backend.publishContinuous(newMappingResult(records, [], pid))
 }
@@ -88,8 +96,8 @@ describe("LocalTestingBackend", () => {
     describe("publishContinuous", () => {
         it("assigns fresh unique PIDs to records without a PID", async () => {
             const backend = new LocalTestingBackend()
-            const recordA = new ConcreteLocalFDORecord("LOCAL/1")
-            const recordB = new ConcreteLocalFDORecord("LOCAL/2")
+            const recordA = new DefaultLocalFDORecord("LOCAL/1")
+            const recordB = new DefaultLocalFDORecord("LOCAL/2")
 
             await publishAll(backend, recordA, recordB)
 
@@ -100,7 +108,7 @@ describe("LocalTestingBackend", () => {
 
         it("keeps the PID of records that already have one", async () => {
             const backend = new LocalTestingBackend()
-            const record = new ConcreteLocalFDORecord("LOCAL/1", "existing/pid")
+            const record = new DefaultLocalFDORecord("LOCAL/1", "existing/pid")
 
             await publishAll(backend, record)
 
@@ -110,11 +118,11 @@ describe("LocalTestingBackend", () => {
 
         it("publishes plain records without a localID", async () => {
             const backend = new LocalTestingBackend()
-            const record = new ConcreteFDORecord()
+            const record = new DefaultFDORecord()
             record.set("attr/a", "value")
 
             await backend.publishContinuous(
-                newMappingResult([record as unknown as ConcreteLocalFDORecord]),
+                newMappingResult([record as unknown as LocalFDORecord]),
             )
 
             const resolved = await backend.resolveRecord(record.PID!)
@@ -124,7 +132,7 @@ describe("LocalTestingBackend", () => {
 
         it("updates the stored snapshot when a record is published again", async () => {
             const backend = new LocalTestingBackend()
-            const record = new ConcreteLocalFDORecord("LOCAL/1")
+            const record = new DefaultLocalFDORecord("LOCAL/1")
             record.set("attr/a", "v1")
             await publishAll(backend, record)
             const firstPID = record.PID!
@@ -163,10 +171,10 @@ describe("LocalTestingBackend", () => {
 
         it("does not reuse the PID of a record of another mapping", async () => {
             const backend = new LocalTestingBackend()
-            const recordA = new ConcreteLocalFDORecord("LOCAL/1")
+            const recordA = new DefaultLocalFDORecord("LOCAL/1")
             await publishAll(backend, recordA)
 
-            const recordB = new ConcreteLocalFDORecord("LOCAL/1")
+            const recordB = new DefaultLocalFDORecord("LOCAL/1")
             await publishFor(backend, "TEST/other-mapping", recordB)
 
             expect(recordB.PID).not.toBe(recordA.PID)
@@ -174,7 +182,7 @@ describe("LocalTestingBackend", () => {
 
         it("deletes the records that are not part of the mapping result anymore", async () => {
             const backend = new LocalTestingBackend()
-            const record = new ConcreteLocalFDORecord("LOCAL/1")
+            const record = new DefaultLocalFDORecord("LOCAL/1")
             await publishAll(backend, record)
             const pid = record.PID!
 
@@ -196,8 +204,8 @@ describe("LocalTestingBackend", () => {
 
         it("returns the published records of the mapping", async () => {
             const backend = new LocalTestingBackend()
-            const recordA = new ConcreteLocalFDORecord("LOCAL/1")
-            const recordB = new ConcreteLocalFDORecord("LOCAL/2")
+            const recordA = new DefaultLocalFDORecord("LOCAL/1")
+            const recordB = new DefaultLocalFDORecord("LOCAL/2")
             await publishAll(backend, recordA, recordB)
 
             const result = await backend.publishContinuous(
@@ -211,7 +219,7 @@ describe("LocalTestingBackend", () => {
 
         it("returns the PIDs of the deleted records", async () => {
             const backend = new LocalTestingBackend()
-            const record = new ConcreteLocalFDORecord("LOCAL/1")
+            const record = new DefaultLocalFDORecord("LOCAL/1")
             await publishAll(backend, record)
             const pid = record.PID!
 
@@ -260,8 +268,8 @@ describe("LocalTestingBackend", () => {
     describe("publishGraph", () => {
         it("publishes all the records of the graph", async () => {
             const backend = new LocalTestingBackend()
-            const recordA = new ConcreteLocalFDORecord("LOCAL/a")
-            const recordB = new ConcreteLocalFDORecord("LOCAL/b")
+            const recordA = new DefaultLocalFDORecord("LOCAL/a")
+            const recordB = new DefaultLocalFDORecord("LOCAL/b")
 
             const published = await backend.publishGraph(
                 newGraphWithRecords(recordA, recordB),
@@ -274,7 +282,7 @@ describe("LocalTestingBackend", () => {
 
         it("returns the published records with their PIDs", async () => {
             const backend = new LocalTestingBackend()
-            const record = new ConcreteLocalFDORecord("LOCAL/a")
+            const record = new DefaultLocalFDORecord("LOCAL/a")
             record.set("attr/a", "value")
 
             const published = await backend.publishGraph(
@@ -290,7 +298,7 @@ describe("LocalTestingBackend", () => {
             const backend = new LocalTestingBackend()
 
             await backend.publishGraph(
-                newGraphWithRecords(new ConcreteLocalFDORecord("LOCAL/a")),
+                newGraphWithRecords(new DefaultLocalFDORecord("LOCAL/a")),
             )
 
             expect(await backend.resolveRecord(mappingPID)).toBeUndefined()
@@ -298,7 +306,7 @@ describe("LocalTestingBackend", () => {
 
         it("does not reference a mapping from the published records", async () => {
             const backend = new LocalTestingBackend()
-            const record = new ConcreteLocalFDORecord("LOCAL/a")
+            const record = new DefaultLocalFDORecord("LOCAL/a")
 
             const published = await backend.publishGraph(
                 newGraphWithRecords(record),
@@ -311,7 +319,7 @@ describe("LocalTestingBackend", () => {
 
         it("keeps the own local ID of the published records", async () => {
             const backend = new LocalTestingBackend()
-            const record = new ConcreteLocalFDORecord("LOCAL/a")
+            const record = new DefaultLocalFDORecord("LOCAL/a")
 
             const published = await backend.publishGraph(
                 newGraphWithRecords(record),
@@ -324,8 +332,8 @@ describe("LocalTestingBackend", () => {
 
         it("fixes up the references between the published records", async () => {
             const backend = new LocalTestingBackend()
-            const recordA = new ConcreteLocalFDORecord("LOCAL/a")
-            const recordB = new ConcreteLocalFDORecord("LOCAL/b")
+            const recordA = new DefaultLocalFDORecord("LOCAL/a")
+            const recordB = new DefaultLocalFDORecord("LOCAL/b")
             recordA.addReference(fromAttr, "LOCAL/b")
 
             const published = await backend.publishGraph(
@@ -339,9 +347,9 @@ describe("LocalTestingBackend", () => {
 
         it("publishes records without a local ID", async () => {
             const backend = new LocalTestingBackend()
-            const record = new ConcreteFDORecord()
+            const record = new DefaultFDORecord()
             const graph = new LocalFDOGraph()
-            graph.addRecord(record as unknown as ConcreteLocalFDORecord)
+            graph.addRecord(record as unknown as LocalFDORecord)
 
             const published = await backend.publishGraph(graph)
 
@@ -351,11 +359,11 @@ describe("LocalTestingBackend", () => {
 
         it("assigns a new PID to a record that is published again", async () => {
             const backend = new LocalTestingBackend()
-            const record = new ConcreteLocalFDORecord("LOCAL/a")
+            const record = new DefaultLocalFDORecord("LOCAL/a")
             await backend.publishGraph(newGraphWithRecords(record))
             const firstPID = record.PID!
 
-            const secondRun = new ConcreteLocalFDORecord("LOCAL/a")
+            const secondRun = new DefaultLocalFDORecord("LOCAL/a")
             await backend.publishGraph(newGraphWithRecords(secondRun))
 
             expect(secondRun.PID).not.toBe(firstPID)
@@ -363,10 +371,10 @@ describe("LocalTestingBackend", () => {
 
         it("does not reuse the PID of a record of a mapping", async () => {
             const backend = new LocalTestingBackend()
-            const mapped = new ConcreteLocalFDORecord("LOCAL/a")
+            const mapped = new DefaultLocalFDORecord("LOCAL/a")
             await publishAll(backend, mapped)
 
-            const unmapped = new ConcreteLocalFDORecord("LOCAL/a")
+            const unmapped = new DefaultLocalFDORecord("LOCAL/a")
             await backend.publishGraph(newGraphWithRecords(unmapped))
 
             expect(unmapped.PID).not.toBe(mapped.PID)
@@ -376,7 +384,7 @@ describe("LocalTestingBackend", () => {
     describe("publishRecord", () => {
         it("assigns a PID to the record", async () => {
             const backend = new LocalTestingBackend()
-            const record = new ConcreteLocalFDORecord("LOCAL/a")
+            const record = new DefaultLocalFDORecord("LOCAL/a")
 
             const published = await backend.publishRecord(record)
 
@@ -386,7 +394,7 @@ describe("LocalTestingBackend", () => {
 
         it("publishes the record so that it can be resolved", async () => {
             const backend = new LocalTestingBackend()
-            const record = new ConcreteLocalFDORecord("LOCAL/a")
+            const record = new DefaultLocalFDORecord("LOCAL/a")
             record.set("attr/a", "value")
 
             const published = await backend.publishRecord(record)
@@ -397,7 +405,7 @@ describe("LocalTestingBackend", () => {
 
         it("keeps the own local ID of the record", async () => {
             const backend = new LocalTestingBackend()
-            const record = new ConcreteLocalFDORecord("LOCAL/a")
+            const record = new DefaultLocalFDORecord("LOCAL/a")
 
             const published = await backend.publishRecord(record)
 
@@ -406,7 +414,7 @@ describe("LocalTestingBackend", () => {
 
         it("does not reference a mapping from the published record", async () => {
             const backend = new LocalTestingBackend()
-            const record = new ConcreteLocalFDORecord("LOCAL/a")
+            const record = new DefaultLocalFDORecord("LOCAL/a")
 
             const published = await backend.publishRecord(record)
 
@@ -415,7 +423,7 @@ describe("LocalTestingBackend", () => {
 
         it("publishes a record without a local ID", async () => {
             const backend = new LocalTestingBackend()
-            const record = new ConcreteFDORecord()
+            const record = new DefaultFDORecord()
 
             const published = await backend.publishRecord(record)
 
@@ -425,11 +433,11 @@ describe("LocalTestingBackend", () => {
 
         it("assigns a new PID to a record that is published again", async () => {
             const backend = new LocalTestingBackend()
-            const record = new ConcreteLocalFDORecord("LOCAL/a")
+            const record = new DefaultLocalFDORecord("LOCAL/a")
             await backend.publishRecord(record)
             const firstPID = record.PID!
 
-            const secondRun = new ConcreteLocalFDORecord("LOCAL/a")
+            const secondRun = new DefaultLocalFDORecord("LOCAL/a")
             await backend.publishRecord(secondRun)
 
             expect(secondRun.PID).not.toBe(firstPID)
@@ -437,7 +445,7 @@ describe("LocalTestingBackend", () => {
 
         it("keeps the back-reference to the mapping of the record", async () => {
             const backend = new LocalTestingBackend()
-            const record = new ConcreteLocalFDORecord("LOCAL/a")
+            const record = new DefaultLocalFDORecord("LOCAL/a")
             await publishAll(backend, record)
 
             const published = await backend.publishRecord(record)
@@ -449,8 +457,8 @@ describe("LocalTestingBackend", () => {
     describe("the references of the published records", () => {
         it("are fixed up to the PIDs of the records of the mapping", async () => {
             const backend = new LocalTestingBackend()
-            const recordA = new ConcreteLocalFDORecord("LOCAL/a")
-            const recordB = new ConcreteLocalFDORecord("LOCAL/b")
+            const recordA = new DefaultLocalFDORecord("LOCAL/a")
+            const recordB = new DefaultLocalFDORecord("LOCAL/b")
             recordA.addReference(fromAttr, "LOCAL/b")
             await publishAll(backend, recordA, recordB)
 
@@ -468,16 +476,16 @@ describe("LocalTestingBackend", () => {
 
         it("are fixed up to the PIDs of the fresh records of a later run", async () => {
             const backend = new LocalTestingBackend()
-            const firstRun = new ConcreteLocalFDORecord("LOCAL/a")
-            const target = new ConcreteLocalFDORecord("LOCAL/b")
+            const firstRun = new DefaultLocalFDORecord("LOCAL/a")
+            const target = new DefaultLocalFDORecord("LOCAL/b")
             firstRun.addReference(fromAttr, "LOCAL/b")
             await publishAll(backend, firstRun, target)
 
             // The second run of the same mapping publishes new records: they
             // receive fresh PIDs, and the references are fixed up to those
             // PIDs.
-            const secondRun = new ConcreteLocalFDORecord("LOCAL/a")
-            const secondTarget = new ConcreteLocalFDORecord("LOCAL/b")
+            const secondRun = new DefaultLocalFDORecord("LOCAL/a")
+            const secondTarget = new DefaultLocalFDORecord("LOCAL/b")
             secondRun.addReference(fromAttr, "LOCAL/b")
             await publishAll(backend, secondRun, secondTarget)
 
@@ -504,7 +512,7 @@ describe("LocalTestingBackend", () => {
 
         it("keep the reference to a record that is not part of the mapping", async () => {
             const backend = new LocalTestingBackend()
-            const record = new ConcreteLocalFDORecord("LOCAL/a")
+            const record = new DefaultLocalFDORecord("LOCAL/a")
             record.addReference(fromAttr, "LOCAL/unknown")
             await publishAll(backend, record)
 
@@ -522,7 +530,7 @@ describe("LocalTestingBackend", () => {
 
         it("leave the local ID in attributes that do not hold references", async () => {
             const backend = new LocalTestingBackend()
-            const record = new ConcreteLocalFDORecord("LOCAL/a")
+            const record = new DefaultLocalFDORecord("LOCAL/a")
             record.set("attr/sourceId", "LOCAL/a")
             record.set("attr/relatedIds", ["LOCAL/a", "LOCAL/b"])
             await publishAll(backend, record)
@@ -535,12 +543,44 @@ describe("LocalTestingBackend", () => {
                 "LOCAL/b",
             ])
         })
+
+        it("leave non-string values in reference attributes unchanged", async () => {
+            const backend = new LocalTestingBackend()
+            // The attribute becomes a reference attribute because another
+            // record of the mapping declares a reference on it.
+            const referenceOwner = new DefaultLocalFDORecord("LOCAL/owner")
+            referenceOwner.addReference(fromAttr, "LOCAL/target")
+
+            const withPlainValue = new DefaultLocalFDORecord("LOCAL/plain")
+            withPlainValue.set("attr/from", true)
+            const withMixedArray = new DefaultLocalFDORecord("LOCAL/mixed")
+            withMixedArray.set("attr/from", [true, "LOCAL/target"])
+
+            await publishAll(
+                backend,
+                referenceOwner,
+                withPlainValue,
+                withMixedArray,
+            )
+
+            const resolvedPlain = await backend.resolveRecord(
+                withPlainValue.PID!,
+            )
+            expect(resolvedPlain?.get("attr/from")).toBe(true)
+            const resolvedMixed = await backend.resolveRecord(
+                withMixedArray.PID!,
+            )
+            expect(resolvedMixed?.get("attr/from")).toEqual([
+                true,
+                "LOCAL/target",
+            ])
+        })
     })
 
     describe("the own local ID of a published record", () => {
         it("is kept in the attribute of the record", async () => {
             const backend = new LocalTestingBackend()
-            const record = new ConcreteLocalFDORecord("LOCAL/a")
+            const record = new DefaultLocalFDORecord("LOCAL/a")
             await publishAll(backend, record)
 
             const resolved = await backend.resolveRecord(record.PID!)
@@ -550,8 +590,8 @@ describe("LocalTestingBackend", () => {
 
         it("is the only local ID of the published record", async () => {
             const backend = new LocalTestingBackend()
-            const recordA = new ConcreteLocalFDORecord("LOCAL/a")
-            const recordB = new ConcreteLocalFDORecord("LOCAL/b")
+            const recordA = new DefaultLocalFDORecord("LOCAL/a")
+            const recordB = new DefaultLocalFDORecord("LOCAL/b")
             recordA.addReference(fromAttr, "LOCAL/b")
             await publishAll(backend, recordA, recordB)
 
@@ -572,10 +612,10 @@ describe("LocalTestingBackend", () => {
 
         it("is not added to a record without a local ID", async () => {
             const backend = new LocalTestingBackend()
-            const record = new ConcreteFDORecord()
+            const record = new DefaultFDORecord()
 
             await backend.publishContinuous(
-                newMappingResult([record as unknown as ConcreteLocalFDORecord]),
+                newMappingResult([record as unknown as LocalFDORecord]),
             )
 
             const resolved = await backend.resolveRecord(record.PID!)
@@ -586,7 +626,7 @@ describe("LocalTestingBackend", () => {
     describe("the high level FDO record of the mapping", () => {
         it("is a record with the PID of the mapping", async () => {
             const backend = new LocalTestingBackend()
-            await publishAll(backend, new ConcreteLocalFDORecord("LOCAL/1"))
+            await publishAll(backend, new DefaultLocalFDORecord("LOCAL/1"))
 
             const mappingRecord = await backend.resolveRecord(mappingPID)
 
@@ -596,8 +636,8 @@ describe("LocalTestingBackend", () => {
 
         it("references all the records that are part of the mapping", async () => {
             const backend = new LocalTestingBackend()
-            const recordA = new ConcreteLocalFDORecord("LOCAL/1")
-            const recordB = new ConcreteLocalFDORecord("LOCAL/2")
+            const recordA = new DefaultLocalFDORecord("LOCAL/1")
+            const recordB = new DefaultLocalFDORecord("LOCAL/2")
             await publishAll(backend, recordA, recordB)
 
             const mappingRecord = await backend.resolveRecord(mappingPID)
@@ -624,7 +664,7 @@ describe("LocalTestingBackend", () => {
 
         it("is referenced back by every record of the mapping", async () => {
             const backend = new LocalTestingBackend()
-            const record = new ConcreteLocalFDORecord("LOCAL/1")
+            const record = new DefaultLocalFDORecord("LOCAL/1")
             await publishAll(backend, record)
 
             const resolved = await backend.resolveRecord(record.PID!)
@@ -634,7 +674,7 @@ describe("LocalTestingBackend", () => {
 
         it("keeps an already existing back-reference of a record", async () => {
             const backend = new LocalTestingBackend()
-            const record = new ConcreteLocalFDORecord("LOCAL/1")
+            const record = new DefaultLocalFDORecord("LOCAL/1")
             record.set("attr/partOfMapping", "existing/mapping")
             await publishAll(backend, record)
 
@@ -648,7 +688,7 @@ describe("LocalTestingBackend", () => {
 
         it("keeps the already existing back-references of a record", async () => {
             const backend = new LocalTestingBackend()
-            const record = new ConcreteLocalFDORecord("LOCAL/1")
+            const record = new DefaultLocalFDORecord("LOCAL/1")
             record.set("attr/partOfMapping", [
                 "existing/mapping-1",
                 "existing/mapping-2",
@@ -666,7 +706,7 @@ describe("LocalTestingBackend", () => {
 
         it("does not contain the records of another mapping", async () => {
             const backend = new LocalTestingBackend()
-            const record = new ConcreteLocalFDORecord("LOCAL/1")
+            const record = new DefaultLocalFDORecord("LOCAL/1")
             await publishAll(backend, record)
 
             const otherMappingRecord =
@@ -677,10 +717,10 @@ describe("LocalTestingBackend", () => {
 
         it("is updated when the mapping is published again", async () => {
             const backend = new LocalTestingBackend()
-            const record = new ConcreteLocalFDORecord("LOCAL/1")
+            const record = new DefaultLocalFDORecord("LOCAL/1")
             await publishAll(backend, record)
 
-            const secondRun = new ConcreteLocalFDORecord("LOCAL/2")
+            const secondRun = new DefaultLocalFDORecord("LOCAL/2")
             await publishAll(backend, secondRun)
 
             const mappingRecord = await backend.resolveRecord(mappingPID)
@@ -694,8 +734,8 @@ describe("LocalTestingBackend", () => {
     describe("resolveRecord", () => {
         it("returns a record with the same PID, attributes, references and profiles", async () => {
             const backend = new LocalTestingBackend()
-            const record = new ConcreteLocalFDORecord("LOCAL/1")
-            record.addProfile(new ConcreteProfile(def), {
+            const record = new DefaultLocalFDORecord("LOCAL/1")
+            record.addProfile(testProfile, {
                 datasetName: "My Dataset",
                 authors: ["a1", "a2"],
             })
@@ -723,7 +763,7 @@ describe("LocalTestingBackend", () => {
                     toRecord: "LOCAL/target2",
                 },
             ])
-            expect(resolved?.getProfiles()).toEqual(["profile/test"])
+            expect(resolved?.getProfile()).toBe("profile/test")
         })
 
         it("returns undefined for an unknown PID", async () => {
@@ -733,7 +773,7 @@ describe("LocalTestingBackend", () => {
 
         it("returns a snapshot that is unaffected by later changes to the published record", async () => {
             const backend = new LocalTestingBackend()
-            const record = new ConcreteLocalFDORecord("LOCAL/1")
+            const record = new DefaultLocalFDORecord("LOCAL/1")
             record.set("attr/a", "before")
             await publishAll(backend, record)
 
@@ -746,7 +786,7 @@ describe("LocalTestingBackend", () => {
         it("resolves records from any mapping published through any backend", async () => {
             const backendA = new LocalTestingBackend()
             const backendB = new LocalTestingBackend()
-            const recordA = new ConcreteLocalFDORecord("LOCAL/a")
+            const recordA = new DefaultLocalFDORecord("LOCAL/a")
             await publishAll(backendA, recordA)
 
             expect(await backendB.resolveRecord(recordA.PID!)).toBeDefined()
@@ -786,8 +826,8 @@ describe("LocalTestingBackend", () => {
 
         it("resolves the records of each mapping independently", async () => {
             const backend = new LocalTestingBackend()
-            const recordA = new ConcreteLocalFDORecord("LOCAL/a")
-            const recordB = new ConcreteLocalFDORecord("LOCAL/b")
+            const recordA = new DefaultLocalFDORecord("LOCAL/a")
+            const recordB = new DefaultLocalFDORecord("LOCAL/b")
             await publishFor(backend, "TEST/mapping-a", recordA)
             await publishFor(backend, "TEST/mapping-b", recordB)
 
@@ -811,7 +851,7 @@ describe("LocalTestingBackend", () => {
     describe("resetStore", () => {
         it("clears all published records and PID assignments", async () => {
             const backend = new LocalTestingBackend()
-            const record = new ConcreteLocalFDORecord("LOCAL/1")
+            const record = new DefaultLocalFDORecord("LOCAL/1")
             await publishAll(backend, record)
 
             LocalTestingBackend.resetStore()

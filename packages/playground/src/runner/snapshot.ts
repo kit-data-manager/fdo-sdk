@@ -1,10 +1,14 @@
 import type {
+    AttributeAnyType,
     ReadOnlyFDOGraph,
     ReadOnlyFDORecord,
     ReferenceDeclaration,
 } from "@fdo-sdk/primitives"
 
-export type AttributeSnapshot = { pid: string; value: string | string[] }
+export type AttributeSnapshot = {
+    pid: string
+    value: AttributeAnyType | AttributeAnyType[]
+}
 
 export type ReferenceSnapshot = {
     attribute: string
@@ -43,6 +47,14 @@ function recordId(record: ReadOnlyFDORecord, index: number): string {
     return record.PID ?? localIDOf(record) ?? `record-${index}`
 }
 
+function profilesOf(record: ReadOnlyFDORecord): string[] {
+    const profile = record.getProfile()
+    if (profile === undefined) return []
+    return (Array.isArray(profile) ? profile : [profile]).filter(
+        (entry): entry is string => typeof entry === "string",
+    )
+}
+
 export function snapshotGraph(
     graph: ReadOnlyFDOGraph,
     label: string,
@@ -76,7 +88,7 @@ export function snapshotRecords(
         id: recordId(record, index),
         pid: record.PID,
         localID: localIDOf(record),
-        profiles: [...record.getProfiles()],
+        profiles: profilesOf(record),
         attributes: [...record.getAll()].map(([pid, value]) => ({
             pid,
             value,

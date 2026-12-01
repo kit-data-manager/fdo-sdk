@@ -1,27 +1,27 @@
 import type { ContinuousPublishAdapter } from "../../interfaces/index.js"
 import type { MappingResult, ContinuousPublishResult } from "../../types.js"
 import {
-    ConcreteFDORecord,
+    DefaultFDORecord,
+    PublishedFDOGraph,
+    type AttrTypeWithCardinality,
+    type CompleteFDORecord,
+    type CompleteLocalFDORecord,
+    type DefaultAttributeDef,
     type FDORecord,
     type LocalID,
     type PID,
-    type PublishedFDORecord,
     type ReadOnlyFDOGraph,
-    type RecordValue,
     type ReferenceDeclaration,
 } from "@fdo-sdk/primitives"
 import type { ResolveAdapter } from "@fdo-sdk/primitives"
-import {
-    PublishedFDOGraph,
-    type PublishedLocalFDORecord,
-} from "@fdo-sdk/primitives"
+
+type AttributeValue = AttrTypeWithCardinality<DefaultAttributeDef>
 
 type StoredRecord = {
     pid: PID
     localID: LocalID | undefined
-    attributes: Map<PID, RecordValue>
+    attributes: Map<PID, AttributeValue>
     references: ReferenceDeclaration[]
-    profiles: PID[]
 }
 
 const pidPrefix = "TEST"
@@ -50,9 +50,10 @@ const partOfMappingAttribute: PID = "attr/partOfMapping"
  * can restore the local ID a record was published with when it resolves the
  * record, so references expressed in terms of local IDs can be resolved again.
  *
- * The PID itself mirrors `FDO_TYPES.LOCAL_ID` of `@fdo-sdk/simple-types`,
- * which is where consumers of the simple types find it. It is spelled out
- * here because `@fdo-sdk/mapping` does not depend on that package.
+ * The PID itself mirrors the `0.SIMPLE/LOCAL_ID` attribute of
+ * `@fdo-sdk/simple-types`, which is where consumers of the simple types find
+ * it. It is spelled out here because `@fdo-sdk/mapping` does not depend on that
+ * package.
  */
 const localIdAttribute: PID = "0.SIMPLE/LOCAL_ID"
 
@@ -66,7 +67,7 @@ const store: {
     mappings: new Map(),
 }
 
-class RestoredFDORecord extends ConcreteFDORecord {
+class RestoredFDORecord extends DefaultFDORecord {
     readonly localID: LocalID | undefined
 
     constructor(stored: StoredRecord) {
@@ -74,7 +75,6 @@ class RestoredFDORecord extends ConcreteFDORecord {
         this.localID = stored.localID
         this.attributes = new Map(stored.attributes)
         this.references = [...stored.references]
-        this.conformsToProfiles = [...stored.profiles]
     }
 }
 
@@ -193,7 +193,7 @@ export class LocalTestingBackend
      */
     async publishGraph(
         graph: ReadOnlyFDOGraph<FDORecord>,
-    ): Promise<ReadOnlyFDOGraph<PublishedFDORecord>> {
+    ): Promise<ReadOnlyFDOGraph<CompleteFDORecord>> {
         const published = this.publishRecords(graph.getRecords(), undefined)
 
         const result = new PublishedFDOGraph()
@@ -206,14 +206,14 @@ export class LocalTestingBackend
     /**
      * Publishes a single record, without a mapping.
      */
-    async publishRecord(record: FDORecord): Promise<PublishedFDORecord> {
+    async publishRecord(record: FDORecord): Promise<CompleteFDORecord> {
         const published = this.publishRecords([record], undefined)
         return this.restoredRecord(published[0]!.pid)
     }
 
     async resolveMappingRecords(
         mappingPID: PID,
-    ): Promise<ReadOnlyFDOGraph<PublishedLocalFDORecord>> {
+    ): Promise<ReadOnlyFDOGraph<CompleteLocalFDORecord>> {
         const recordPIDs = store.mappings.get(mappingPID)
         if (!recordPIDs) {
             throw new Error(`Mapping record not found: ${mappingPID}`)
@@ -224,10 +224,10 @@ export class LocalTestingBackend
 
     async resolveRecord(
         recordPID: PID,
-    ): Promise<PublishedFDORecord | undefined> {
+    ): Promise<CompleteFDORecord | undefined> {
         const stored = store.records.get(recordPID)
         if (!stored) return undefined
-        return new RestoredFDORecord(stored) as PublishedFDORecord
+        return new RestoredFDORecord(stored) as CompleteFDORecord
     }
 
     static resetStore(): void {
@@ -241,7 +241,7 @@ export class LocalTestingBackend
      * mapping that references all the records that are part of the mapping.
      */
     private storeMappingRecord(mappingPID: PID, recordPIDs: PID[]): void {
-        const attributes = new Map<PID, RecordValue>()
+        const attributes = new Map<PID, AttributeValue>()
         attributes.set(hasMappingRecordAttribute, recordPIDs)
 
         const references: ReferenceDeclaration[] = recordPIDs.map((pid) => ({
@@ -256,7 +256,6 @@ export class LocalTestingBackend
             localID: undefined,
             attributes,
             references,
-            profiles: [],
         })
     }
 
@@ -353,7 +352,6 @@ export class LocalTestingBackend
                         pidsByLocalID.get(reference.toRecord) ??
                         reference.toRecord,
                 })),
-                profiles: [...record.getProfiles()],
             })
 
             if (mappingPID !== undefined) {
@@ -378,21 +376,21 @@ export class LocalTestingBackend
      */
     private publishedGraph(
         scope: Set<PID>,
-    ): PublishedFDOGraph<PublishedLocalFDORecord> {
-        const graph = new PublishedFDOGraph<PublishedLocalFDORecord>()
+    ): PublishedFDOGraph<CompleteLocalFDORecord> {
+        const graph = new PublishedFDOGraph<CompleteLocalFDORecord>()
         for (const pid of scope) {
             const stored = store.records.get(pid)!
             graph.addRecord(
-                new RestoredFDORecord(stored) as PublishedLocalFDORecord,
+                new RestoredFDORecord(stored) as CompleteLocalFDORecord,
             )
         }
         return graph
     }
 
-    private restoredRecord(pid: PID): PublishedFDORecord {
+    private restoredRecord(pid: PID): CompleteFDORecord {
         return new RestoredFDORecord(
             store.records.get(pid)!,
-        ) as PublishedFDORecord
+        ) as CompleteFDORecord
     }
 
     private localIDOf(record: FDORecord): LocalID | undefined {
@@ -411,16 +409,24 @@ export class LocalTestingBackend
      * was referenced by before it was published.
      */
     private resolvePlaceholders(
-        value: RecordValue,
+        value: AttributeValue,
         pidsByLocalID: Map<string, PID>,
-    ): RecordValue {
-        return typeof value === "string"
-            ? (pidsByLocalID.get(value) ?? value)
-            : value.map((entry) => pidsByLocalID.get(entry) ?? entry)
+    ): AttributeValue {
+        if (typeof value === "string") {
+            return pidsByLocalID.get(value) ?? value
+        }
+        if (Array.isArray(value)) {
+            return value.map((entry) =>
+                typeof entry === "string"
+                    ? (pidsByLocalID.get(entry) ?? entry)
+                    : entry,
+            )
+        }
+        return value
     }
 
     private addValue(
-        attributes: Map<PID, RecordValue>,
+        attributes: Map<PID, AttributeValue>,
         attribute: PID,
         value: string,
     ): void {

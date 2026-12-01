@@ -5,8 +5,9 @@ import type {
     ReferenceMarker,
     SkipMarker,
 } from "../types.js"
-import type { Attribute, IdentifiableFDORecord } from "../interfaces/index.js"
+import type { IdentifiableFDORecord } from "../interfaces/index.js"
 import { getRecordIdentifier } from "../utils.js"
+import type { DefaultAttributeDef } from "../interfaces/index.js"
 
 /**
  * To be used in {@link FDORecord.addProfile}. Marks a mandatory attribute as skipped, meaning it won't be added to the record.
@@ -53,7 +54,7 @@ export function reference(
  * @param targetRecord The referenced record, or the {@link PID} or local identifier of the referenced record
  */
 export function referenceBidi(
-    inverseAttribute: PID | Attribute<never>,
+    inverseAttribute: PID | DefaultAttributeDef,
     targetRecord: LocalID | PID | IdentifiableFDORecord,
 ): ReferenceMarker {
     return {

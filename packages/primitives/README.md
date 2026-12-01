@@ -38,12 +38,12 @@ mandatory. Attribute values are still stored under their PIDs.
 ```ts
 import {
     ConcreteLocalFDORecord,
-    ConcreteProfile,
+    DefaultProfile,
     reference,
     skip,
 } from "@fdo-sdk/primitives"
 
-const publicationProfile = new ConcreteProfile({
+const publicationProfile = new DefaultProfile({
     pid: "PROFILE/PUBLICATION",
     readableName: "Publication",
     profileAttributePID: "attr/profiles",
@@ -145,7 +145,7 @@ experiments. Production backends implement the same interfaces.
 | `PublishedFDOGraph`                          | Read-only graph of published records      |
 | `ConcreteLocalFDORecord`                     | Record with a local ID                    |
 | `ConcreteFDORecord`                          | Base record, optionally with a PID        |
-| `ConcreteProfile`                            | Implementation of `Profile`               |
+| `DefaultProfile`                            | Implementation of `Profile`               |
 | `keep`, `skip`, `reference`, `referenceBidi` | Markers and references for `addProfile()` |
 | `FDORecord`, `FDOGraph`, `Profile`, ...      | Interfaces for custom implementations     |
 | `LocalID`, `PID`, `RecordValue`, ...         | Core types                                |

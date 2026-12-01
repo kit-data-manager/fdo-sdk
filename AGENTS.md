@@ -27,7 +27,7 @@ Inside a package, `pnpm build` is `tsc --noEmit` then `tsdown`, emitting a singl
 
 - TS is strict with `verbatimModuleSyntax`/`isolatedModules`: type-only imports MUST use `import type`.
 - Relative imports must end in `.js` even though files are `.ts` (node16/nodenext resolution), e.g. `../types.js`.
-- Public surface is `src/index.ts`. Interfaces have no prefix (`FDORecord`, `FDOGraph`, `Profile`, `ProfileDefinition`); implementations are `Concrete`-prefixed classes in `src/impl/` (`ConcreteLocalFDORecord`, `ConcreteProfile`), except the graph implementation, which is named after its strategy (`LocalFDOGraph`).
+- Public surface is `src/index.ts`. Interfaces have no prefix (`FDORecord`, `FDOGraph`, `Profile`, `ProfileDefinition`); implementations are `Concrete`-prefixed classes in `src/impl/` (`ConcreteLocalFDORecord`, `DefaultProfile`), except the graph implementation, which is named after its strategy (`LocalFDOGraph`).
 - Core types (`PID`, `LocalID`, `RecordValue`, ...) live in `src/types.ts`.
 
 ## Documentation
@@ -44,3 +44,4 @@ To document another package: add `src/<package>.ts`, add it to `entryPoints`, ad
 
 - Vitest tests live in `tests/*.test.ts` (node environment) and import from `../src/...` directly (never from `dist`).
 - Coverage currently reports 100%; no threshold is enforced, but keep touched code covered.
+- Never use type casts (`as`) or `@ts-ignore`/`@ts-expect-error` in tests — they hide real type issues. If a test case cannot be expressed with the current types, fix the source types instead of silencing the error. The only exception is mocking: constructing a test double that the type system cannot represent honestly (e.g. a published record fixture).

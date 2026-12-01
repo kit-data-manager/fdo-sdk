@@ -1,18 +1,31 @@
 import type {
-    WithMarkers,
     LocalID,
     PID,
-    ProfileAttributes,
-    RecordValue,
     ReferenceDeclaration,
+    ReferenceMarker,
+    WithMarkers,
 } from "../types.js"
-import type { Profile } from "./Profile.js"
-import type { Attribute } from "./Attribute.js"
+import type { Attribute } from "../index.js"
+import type {
+    AttributeAnyType,
+    AttributeDef,
+    AttrsToObj,
+    AttrTypeWithCardinality,
+    CardinalityType,
+    DefaultAttributeDef,
+    Simplify,
+} from "./AttributeDef.js"
+import type { ProfileDef } from "./Profile.js"
+import {
+    DataAttribute,
+    ProfileAttribute,
+    TypeAttribute,
+} from "../type-system/attributes.js"
 
 /**
- * Either a {@link LocalFDORecord} or a {@link PublishedFDORecord}
+ * Either a {@link LocalFDORecord} or a {@link CompleteFDORecord}
  */
-export type IdentifiableFDORecord = LocalFDORecord | PublishedFDORecord
+export type IdentifiableFDORecord = LocalFDORecord | CompleteFDORecord
 
 /**
  * Represents a single FDO record that has a {@link LocalID} and is optionally associated with a registered {@link PID}.
@@ -29,20 +42,45 @@ export interface LocalFDORecord extends FDORecord {
 }
 
 /**
- * Represents a single FDO record that has a registered {@link PID}
+ * Represents a single FDO record that has a registered {@link PID} and all required
+ * attributes.
  *
  * A record consists of attributes, each with one or more values. Each attribute
  * is uniquely identified by its {@link PID}.
  */
-export interface PublishedFDORecord extends FDORecord {
+export interface CompleteFDORecord extends FDORecord {
     /**
      * The globally unique and registered identifier of this record.
      */
     readonly PID: PID
+
+    /**
+     * The FDO type gives a hint to a machine how the identified resource may be processed. It points to the attribute that further specifies the FDO type.
+     */
+    getType(): AttrTypeWithCardinality<typeof TypeAttribute>
+
+    /**
+     * This attribute is the entry point to find the data associated with an FDO. If the identified resource is physical or conceptual, the string "self" is used. If the resource it digital, this attribute points to the Attribute that references the digital resource.
+     */
+    getData(): AttrTypeWithCardinality<typeof DataAttribute>
+
+    /**
+     * Get the PIDs of profiles this record conforms to. Can be used for validation.
+     */
+    getProfile(): AttrTypeWithCardinality<typeof ProfileAttribute>
 }
 
-export interface PublishedLocalFDORecord
-    extends Omit<LocalFDORecord, "PID">, PublishedFDORecord {}
+/**
+ * Represents a single FDO record that has a registered {@link PID}
+ * and a localID {@link LocalID}.
+ *
+ * A record consists of attributes, each with one or more values. Each attribute
+ * is uniquely identified by its {@link PID}.
+ */
+export interface CompleteLocalFDORecord
+    extends
+        Omit<LocalFDORecord, "PID" | "getType" | "getData" | "getProfile">,
+        CompleteFDORecord {}
 
 /**
  * Represents a single FDO record that is optionally associated with a registered {@link PID}.
@@ -55,25 +93,23 @@ export interface FDORecord extends ReadOnlyFDORecord {
      * Set the value of the specified attribute. Will add the attribute to the record
      * if it does not exist yet. Will replace (all) existing value(s) of this attribute
      * with the specified value.
-     * @param attribute {@link PID} of the attribute.
+     * @param attribute {@link PID} of the attribute or {@link AttributeDef} attribute definition.
      * @param value New value of the attribute. Can be an array to add multiple values, if allowed by the attribute.
      */
-    set(attribute: PID, value: RecordValue): void
-
-    /**
-     * Set the value of the specified attribute. Will add the attribute to the record
-     * if it does not exist yet. Will replace (all) existing value(s) of this attribute
-     * with the specified value.
-     * @param attribute {@link Attribute} instance of the attribute.
-     * @param value New value of the attribute. Can be an array to add multiple values, if allowed by the attribute.
-     */
-    set<T extends RecordValue>(attribute: Attribute<T>, value: T): void
+    set(
+        attribute: PID,
+        value: AttrTypeWithCardinality<DefaultAttributeDef>,
+    ): void
+    set<A extends DefaultAttributeDef>(
+        attribute: A,
+        value: AttrTypeWithCardinality<A>,
+    ): void
 
     /**
      * Remove the attribute and all its values from the record
      * @param attribute {@link PID} or {@link Attribute} instance of the attribute
      */
-    remove(attribute: PID | Attribute<never>): void
+    remove(attribute: PID | DefaultAttributeDef): void
 
     /**
      * Add the contents of another record to this record. This method does not
@@ -88,28 +124,48 @@ export interface FDORecord extends ReadOnlyFDORecord {
      * @param attribute {@link PID} of the attribute
      * @param value New value of the attribute. Can be an array to add multiple values, if allowed by the attribute.
      */
-    addAttribute(attribute: PID, value: RecordValue): void
+    addAttribute(attribute: PID, value: AttributeAnyType): void
 
     /**
-     * Add an attribute to the record. This method does not override existing
-     * data.
+     * Add a non-data attribute to the record. This method does not override existing
+     * values.
      * @param attribute {@link Attribute} instance of the attribute
      * @param value New value of the attribute. Can be an array to add multiple values, if allowed by the attribute.
      */
-    addAttribute<Attr extends Attribute<RecordValue>>(
+    addAttribute<Attr extends DefaultAttributeDef>(
         attribute: Attr,
-        value: Attr extends Attribute<infer T> ? T : never,
+        value: AttrTypeWithCardinality<Attr>,
     ): void
 
     /**
-     * Mark this record as conformant to the specified profile and add at least
-     * the required attributes of the profile.
-     * @param profile The profile to conform to
-     * @param attributes An object containing at least all required attributes of the profile. May also contain optional attributes. You may use {@link reference}, {@link keep} and {@link skip}.
+     * Add a data attribute to the record. This method does not override existing
+     * values.
+     * @param attribute {@link Attribute} instance of the attribute
+     * @param value New value of the attribute. Can be an array to add multiple values, if allowed by the attribute. Can be left empty if the attribute is already present.
      */
-    addProfile<P extends Profile<ProfileAttributes>>(
-        profile: P,
-        attributes: P extends Profile<infer A> ? WithMarkers<A> : never,
+    addData<Attr extends DefaultAttributeDef>(
+        attribute: Attr | PID,
+        value?: Attr extends DefaultAttributeDef
+            ? AttrTypeWithCardinality<Attr>
+            : AttrTypeWithCardinality<DefaultAttributeDef>,
+    ): void
+
+    /**
+     * Add a type attribute to the record. This method does not override existing
+     * values.
+     * @param attribute {@link Attribute} instance of the attribute
+     * @param value New value of the attribute. Can be an array to add multiple values, if allowed by the attribute. Can be left empty if the attribute is already present.
+     */
+    addType<Attr extends DefaultAttributeDef>(
+        attribute: Attr,
+        value?: AttrTypeWithCardinality<Attr>,
+    ): void
+
+    addProfile<UsedProfile extends ProfileDef<readonly DefaultAttributeDef[]>>(
+        profile: UsedProfile,
+        attributes: UsedProfile extends ProfileDef<infer Attrs>
+            ? Simplify<WithMarkers<AttrsToObj<Attrs>>>
+            : never,
     ): void
 
     /**
@@ -121,7 +177,9 @@ export interface FDORecord extends ReadOnlyFDORecord {
      * @see {@link FDORecord.addReferenceBidi} for bidirectional references
      */
     addReference(
-        fromAttribute: PID | Attribute<PID | PID[]>,
+        fromAttribute:
+            | PID
+            | AttributeDef<string, string | ReferenceMarker, CardinalityType>,
         toRecord: PID | LocalID | IdentifiableFDORecord,
     ): void
 
@@ -130,14 +188,18 @@ export interface FDORecord extends ReadOnlyFDORecord {
      * The target record must be in the current local or remote graph in order to
      * create the back-reference
      * @param fromAttribute The attribute of this record where the reference will be placed
-     * @param toAttribute The attribute of the target record where the back-reference will be placed
+     * @param inverseAttribute The attribute of the target record where the back-reference will be placed
      * @param toRecord the record that should be referenced, or a local ID ({@link LocalID}) or {@link PID} of the referenced record. Must either
      * be known locally or be resolvable via its PID
      * @see {@link FDORecord.addReference} for unidirectional references
      */
     addReferenceBidi(
-        fromAttribute: PID | Attribute<PID | PID[]>,
-        toAttribute: PID | Attribute<PID | PID[]>,
+        fromAttribute:
+            | PID
+            | AttributeDef<string, string | ReferenceMarker, CardinalityType>,
+        inverseAttribute:
+            | PID
+            | AttributeDef<string, string | ReferenceMarker, CardinalityType>,
         toRecord: PID | LocalID | IdentifiableFDORecord,
     ): void
 }
@@ -160,37 +222,52 @@ export interface ReadOnlyFDORecord {
      * @param attribute {@link PID} or {@link Attribute} instance of the attribute
      * @returns the value of the attribute, or undefined if the attribute is not present on this record
      */
-    get(attribute: PID | Attribute<never>): RecordValue | undefined
+    get(attribute: PID): AttributeAnyType | undefined
+    get<A extends DefaultAttributeDef>(
+        attribute: A,
+    ): AttrTypeWithCardinality<A> | undefined
 
     /**
      * Get a map of all attributes present on this record
      * @returns a map of attribute PIDs to attribute values
      */
-    getAll(): Map<PID, RecordValue>
+    getAll(): Map<PID, AttrTypeWithCardinality<DefaultAttributeDef>>
+
+    /**
+     * The FDO type gives a hint to a machine how the identified resource may be processed. It points to the attribute that further specifies the FDO type.
+     */
+    getType(): AttrTypeWithCardinality<typeof TypeAttribute> | undefined
+
+    /**
+     * This attribute is the entry point to find the data associated with an FDO. If the identified resource is physical or conceptual, the string "self" is used. If the resource it digital, this attribute points to the Attribute that references the digital resource.
+     */
+    getData(): AttrTypeWithCardinality<typeof DataAttribute> | undefined
+
+    /**
+     * Get the PIDs of profiles this record conforms to. Can be used for validation.
+     */
+    getProfile(): AttrTypeWithCardinality<typeof ProfileAttribute> | undefined
 
     /**
      * Get a list of outgoing references from this record to other records. Locally
      * used to realize bidirectional references when the FDO Graph is published.
+     *
+     * Only contains references that were added to this record using {@link FDORecord.addReference}
+     * or {@link FDORecord.addReferenceBidi} or similar
      */
     getReferences(): ReferenceDeclaration[]
-
-    /**
-     * Get a list of profiles this record conforms to. Can be used for validation.
-     * Each profile is globally identified by its PID.
-     */
-    getProfiles(): PID[]
 
     /**
      * Check whether a specific attribute is present on this record
      * @param attribute {@link PID} or {@link Attribute} instance of the attribute
      */
-    has(attribute: PID | Attribute<never>): boolean
+    has(attribute: PID | DefaultAttributeDef): boolean
 
     /**
      * Returns the contents of this record in a plain format, to be used with
      * {@link JSON.stringify}
      */
-    toJSON(): Record<string, RecordValue>
+    toJSON(): Record<string, AttrTypeWithCardinality<DefaultAttributeDef>>
 
     /**
      * Returns the content of this record as a string, mainly useful for

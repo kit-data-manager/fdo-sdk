@@ -75,7 +75,7 @@ describe("createProject completions", () => {
         const project = makeProject()
         const names = completeNames(
             project,
-            'import { ConcreteLocalFDORecord } from "@fdo-sdk/primitives"\nconst record = new ConcreteLocalFDORecord("LOCAL/1")\nrecord.',
+            'import { DefaultLocalFDORecord } from "@fdo-sdk/primitives"\nconst record = new DefaultLocalFDORecord("LOCAL/1")\nrecord.',
         )
 
         expect(names).toContain("addProfile")
@@ -168,10 +168,10 @@ describe("createProject completions", () => {
         const names = completeNames(
             project,
             [
-                'import { ConcreteLocalFDORecord } from "@fdo-sdk/primitives"',
+                'import { DefaultLocalFDORecord } from "@fdo-sdk/primitives"',
                 'import { PlaygroundBackend } from "@fdo-sdk/playground"',
                 "const backend = PlaygroundBackend.getInstance()",
-                'const record = new ConcreteLocalFDORecord("LOCAL/1")',
+                'const record = new DefaultLocalFDORecord("LOCAL/1")',
                 "record.addProfile",
                 "const published = await backend.publishGraph(record)",
                 "published.",
@@ -255,7 +255,7 @@ describe("createProject diagnostics", () => {
     it("warns about a non-existent member", () => {
         const project = makeProject()
         project.update(
-            'import { ConcreteLocalFDORecord } from "@fdo-sdk/primitives"\nconst record = new ConcreteLocalFDORecord("LOCAL/1")\nrecord.build()',
+            'import { DefaultLocalFDORecord } from "@fdo-sdk/primitives"\nconst record = new DefaultLocalFDORecord("LOCAL/1")\nrecord.build()',
         )
         const diagnostics = project.diagnostics()
 
@@ -282,7 +282,7 @@ describe("createProject diagnostics", () => {
     it("does not report unused variables", () => {
         const project = makeProject()
         project.update(
-            'import { ConcreteLocalFDORecord } from "@fdo-sdk/primitives"\nconst unused = new ConcreteLocalFDORecord("LOCAL/1")',
+            'import { DefaultLocalFDORecord } from "@fdo-sdk/primitives"\nconst unused = new DefaultLocalFDORecord("LOCAL/1")',
         )
 
         expect(project.diagnostics()).toEqual([])
@@ -292,7 +292,7 @@ describe("createProject diagnostics", () => {
         const project = makeProject()
         project.update(
             [
-                'import { ConcreteLocalFDORecord, LocalFDOGraph } from "@fdo-sdk/primitives"',
+                'import { DefaultLocalFDORecord, LocalFDOGraph } from "@fdo-sdk/primitives"',
                 'import { ContinuousMappingContext } from "@fdo-sdk/mapping"',
                 'import { PlaygroundBackend } from "@fdo-sdk/playground"',
                 "",
@@ -301,7 +301,7 @@ describe("createProject diagnostics", () => {
                 'const context = new ContinuousMappingContext("TEST/mapping")',
                 'const record = context.newRecord("LOCAL/1")',
                 'record.set("attr/name", "x")',
-                'const local = new ConcreteLocalFDORecord("LOCAL/2")',
+                'const local = new DefaultLocalFDORecord("LOCAL/2")',
                 "const graph = new LocalFDOGraph()",
                 "graph.addRecord(local)",
                 "graph.build()",
