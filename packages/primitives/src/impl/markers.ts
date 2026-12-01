@@ -7,7 +7,7 @@ import type {
 } from "../types.js"
 import type { Attribute, IdentifiableFDORecord } from "../interfaces/index.js"
 import { getRecordIdentifier } from "../utils.js"
-import type { DefaultAttributeDef } from "../interfaces/Attribute.js"
+import type { DefaultAttributeDef } from "../interfaces/index.js"
 
 /**
  * To be used in {@link FDORecord.addProfile}. Marks a mandatory attribute as skipped, meaning it won't be added to the record.
