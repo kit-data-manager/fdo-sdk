@@ -1,8 +1,9 @@
 # @fdo-sdk/docs
 
 The generated API reference for the SDK. It documents the public API of
-`@fdo-sdk/primitives`, `@fdo-sdk/mapping` and `@fdo-sdk/simple-types` as one
-TypeDoc project, so types that cross package boundaries are linked.
+`@fdo-sdk/primitives`, `@fdo-sdk/mapping`, `@fdo-sdk/simple-types`,
+`@fdo-sdk/handle.net` and `@fdo-sdk/validator` as one TypeDoc project, so types
+that cross package boundaries are linked.
 
 It is a repository-internal package that exists to build and serve the
 documentation.
@@ -46,6 +47,8 @@ every push to `main`. The repository's Pages source must be set to
 | `src/primitives.ts`     | Re-exports `@fdo-sdk/primitives` as a documentation module   |
 | `src/mapping.ts`        | Re-exports `@fdo-sdk/mapping`                                |
 | `src/simple-types.ts`   | Re-exports `@fdo-sdk/simple-types`                           |
+| `src/handle-net.ts`     | Re-exports `@fdo-sdk/handle.net`                             |
+| `src/validator.ts`      | Re-exports `@fdo-sdk/validator`                              |
 | `landing/`              | Static landing page published at the root of the Pages site  |
 | `typedoc.json`          | HTML configuration and entry points                          |
 | `typedoc.markdown.json` | Markdown configuration                                       |

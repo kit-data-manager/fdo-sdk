@@ -55,7 +55,7 @@ export class LocalFDOGraph implements FDOGraph<LocalFDORecord> {
     }
 
     getRecord(id: PID | LocalID): LocalFDORecord | undefined {
-        const pidOwner = this.pids.get(id as PID)
+        const pidOwner = this.pids.get(id)
         if (pidOwner) return this.recordsByLocalID.get(pidOwner)
         return this.recordsByLocalID.get(id as LocalID)
     }

@@ -1,0 +1,562 @@
+import type {
+    AttributeDefAttrRef,
+    AttributeDefCombination,
+    AttributeDefProfileRef,
+    AttributeDefSyntax,
+    AttributeDefUnion,
+    AttributeDefVocabularyRef,
+    CardinalityType,
+    DefaultAttributeDef,
+    PID,
+    ProfileDef,
+    ReadOnlyFDORecord,
+    ReferenceMarker,
+} from "@fdo-sdk/primitives"
+import {
+    DataAttribute,
+    ProfileAttribute,
+    TypeAttribute,
+} from "@fdo-sdk/primitives"
+import type {
+    AttributeCollection,
+    NumericInterval,
+    ProfileCollection,
+    ValidationCode,
+    ValidationDiagnostic,
+    ValidationSeverity,
+} from "../types.js"
+import type { Validator } from "../interfaces/index.js"
+import { parseNumericInterval } from "../utils.js"
+
+type SyntaxDef = AttributeDefSyntax<
+    string,
+    CardinalityType,
+    "string" | "number" | "integer" | "boolean",
+    string | string[] | undefined
+>
+type ProfileRefDef = AttributeDefProfileRef<string, CardinalityType>
+type AttrRefDef = AttributeDefAttrRef<string, CardinalityType>
+type CombinationDef = AttributeDefCombination<
+    string,
+    CardinalityType,
+    DefaultAttributeDef[]
+>
+type UnionDef = AttributeDefUnion<
+    string,
+    CardinalityType,
+    DefaultAttributeDef[]
+>
+type VocabularyDef = AttributeDefVocabularyRef<string, CardinalityType>
+
+/**
+ * Attributes that the root profile requires on every FDO record. They are
+ * implicitly allowed, so they never count as unexpected attributes, even for
+ * profiles that set `denyAdditionalAttributes`.
+ */
+const ROOT_ATTRIBUTE_PIDS: ReadonlySet<PID> = new Set([
+    TypeAttribute.pid,
+    ProfileAttribute.pid,
+    DataAttribute.pid,
+])
+
+/**
+ * {@link Validator} implementation backed by two registries of profiles and
+ * attribute definitions. Profiles are registered by PID and looked up through
+ * the record's `0.FDO/Profile` attribute.
+ */
+export class DefaultValidator implements Validator {
+    readonly #profiles = new Map<
+        PID,
+        ProfileDef<readonly DefaultAttributeDef[]>
+    >()
+    readonly #attributes = new Map<PID, DefaultAttributeDef>()
+
+    registerProfile(profile: ProfileDef<readonly DefaultAttributeDef[]>): this {
+        this.#profiles.set(profile.pid, profile)
+        for (const attribute of profile.attributes) {
+            this.registerAttribute(attribute)
+        }
+        return this
+    }
+
+    registerAttribute(attribute: DefaultAttributeDef): this {
+        this.#attributes.set(attribute.pid, attribute)
+        return this
+    }
+
+    addProfiles(profiles: ProfileCollection): this {
+        for (const profile of collectionValues(profiles)) {
+            this.registerProfile(profile)
+        }
+        return this
+    }
+
+    addAttributes(attributes: AttributeCollection): this {
+        for (const attribute of collectionValues(attributes)) {
+            this.registerAttribute(attribute)
+        }
+        return this
+    }
+
+    validateRecord(record: ReadOnlyFDORecord): ValidationDiagnostic[] {
+        const problems: ValidationDiagnostic[] = []
+        const declaredProfiles = declaredProfilePids(record.getProfile())
+
+        if (declaredProfiles.length === 0) {
+            problems.push({
+                severity: "warning",
+                code: "missing-profile",
+                attribute: ProfileAttribute.pid,
+                message:
+                    "record does not declare a profile PID (0.FDO/Profile); profile conformance cannot be validated",
+            })
+        }
+
+        const attributes = record.getAll()
+        for (const profilePid of declaredProfiles) {
+            const profile = this.#profiles.get(profilePid)
+            if (profile === undefined) {
+                problems.push({
+                    severity: "warning",
+                    code: "unknown-profile",
+                    attribute: ProfileAttribute.pid,
+                    message: `profile ${profilePid} is not registered`,
+                })
+                continue
+            }
+            validateProfile(attributes, profile, problems)
+        }
+
+        problems.push(...this.validateAttributes(record))
+        return problems
+    }
+
+    validateAttributes(record: ReadOnlyFDORecord): ValidationDiagnostic[] {
+        const problems: ValidationDiagnostic[] = []
+        for (const [pid, value] of record.getAll()) {
+            if (pid === ProfileAttribute.pid) continue
+            const definition = this.#attributes.get(pid)
+            if (definition === undefined) {
+                problems.push({
+                    severity: "warning",
+                    code: "unknown-attribute",
+                    attribute: pid,
+                    message: `attribute ${pid} is not registered`,
+                })
+                continue
+            }
+            validateValue(record, definition, value, problems)
+        }
+        return problems
+    }
+}
+
+function validateProfile(
+    attributes: ReadonlyMap<PID, unknown>,
+    profile: ProfileDef<readonly DefaultAttributeDef[]>,
+    problems: ValidationDiagnostic[],
+): void {
+    const declaredPids = new Set(
+        profile.attributes.map((attribute) => attribute.pid),
+    )
+    for (const def of profile.attributes) {
+        if (
+            attributes.get(def.pid) === undefined &&
+            cardinalityBound(def.cardinality).min >= 1
+        ) {
+            problems.push(
+                attributeProblem(
+                    def,
+                    "missing-required-attribute",
+                    "error",
+                    "required attribute is missing",
+                ),
+            )
+        }
+    }
+    if (profile.denyAdditionalAttributes) {
+        for (const pid of attributes.keys()) {
+            if (!declaredPids.has(pid) && !ROOT_ATTRIBUTE_PIDS.has(pid)) {
+                problems.push({
+                    severity: "error",
+                    code: "unexpected-attribute",
+                    attribute: pid,
+                    message: `attribute ${pid} is not allowed by profile ${profile.pid} because denyAdditionalAttributes is set`,
+                })
+            }
+        }
+    }
+}
+
+function validateValue(
+    record: ReadOnlyFDORecord,
+    def: DefaultAttributeDef,
+    value: unknown,
+    problems: ValidationDiagnostic[],
+): void {
+    const { min, max } = cardinalityBound(def.cardinality)
+    if (Array.isArray(value)) {
+        if (max !== Infinity && value.length > max) {
+            problems.push(
+                attributeProblem(
+                    def,
+                    "invalid-cardinality",
+                    "error",
+                    `single-value attribute must not have more than one value (got ${value.length})`,
+                ),
+            )
+        }
+        if (value.length < min) {
+            problems.push(
+                attributeProblem(
+                    def,
+                    "invalid-cardinality",
+                    "error",
+                    `attribute requires at least ${min} value(s) (got ${value.length})`,
+                ),
+            )
+        }
+    }
+    const entries = Array.isArray(value) ? value : [value]
+    for (const entry of entries) {
+        problems.push(...entryProblems(record, def, entry))
+    }
+}
+
+function entryProblems(
+    record: ReadOnlyFDORecord,
+    def: DefaultAttributeDef,
+    value: unknown,
+): ValidationDiagnostic[] {
+    if (isSyntaxDef(def)) return syntaxProblems(def, value)
+    if (isProfileRefDef(def)) return profileRefProblems(def, value)
+    if (isAttrRefDef(def)) return attrRefProblems(record, def, value)
+    if (isCombinationDef(def)) return combinationProblems(record, def, value)
+    if (isUnionDef(def)) return unionProblems(record, def, value)
+    if (isVocabularyDef(def)) {
+        if (typeof value !== "string") {
+            return [expectedType(def, "vocabulary term (string)", value)]
+        }
+        return []
+    }
+    // base attributes
+    if (typeof value !== "string" && !isReferenceMarker(value)) {
+        return [expectedType(def, "string", value)]
+    }
+    return []
+}
+
+function syntaxProblems(
+    def: SyntaxDef,
+    value: unknown,
+): ValidationDiagnostic[] {
+    const problems: ValidationDiagnostic[] = []
+    const primitive = def.primitiveDataType
+    if (isReferenceMarker(value)) {
+        if (primitive !== undefined && primitive !== "string") {
+            problems.push(expectedType(def, primitive, value))
+        }
+        return problems
+    }
+    const validType =
+        primitive === undefined
+            ? typeof value === "string" ||
+              typeof value === "number" ||
+              typeof value === "boolean"
+            : primitive === "string"
+              ? typeof value === "string"
+              : primitive === "number"
+                ? typeof value === "number"
+                : primitive === "integer"
+                  ? typeof value === "number" && Number.isInteger(value)
+                  : typeof value === "boolean"
+    if (!validType) {
+        problems.push(
+            expectedType(def, primitive ?? "string, number or boolean", value),
+        )
+    }
+
+    if (typeof value === "string") {
+        if (
+            def.whitelist !== undefined &&
+            !normalizeList(def.whitelist).has(value)
+        ) {
+            problems.push(
+                attributeProblem(
+                    def,
+                    "whitelist-violation",
+                    "error",
+                    `value "${value}" is not in the whitelist`,
+                ),
+            )
+        }
+        if (
+            def.blacklist !== undefined &&
+            normalizeList(def.blacklist).has(value)
+        ) {
+            problems.push(
+                attributeProblem(
+                    def,
+                    "blacklist-violation",
+                    "error",
+                    `value "${value}" is on the blacklist`,
+                ),
+            )
+        }
+        if (def.regex !== undefined && !new RegExp(def.regex).test(value)) {
+            problems.push(
+                attributeProblem(
+                    def,
+                    "regex-violation",
+                    "error",
+                    `value "${value}" does not match /${def.regex}/`,
+                ),
+            )
+        }
+    }
+
+    if (def.numericInterval !== undefined) {
+        const interval = parseNumericInterval(def.numericInterval)
+        const subject =
+            primitive === "string"
+                ? typeof value === "string"
+                    ? value.length
+                    : undefined
+                : typeof value === "number"
+                  ? value
+                  : undefined
+        if (
+            interval !== undefined &&
+            subject !== undefined &&
+            intervalViolated(subject, interval)
+        ) {
+            problems.push(
+                attributeProblem(
+                    def,
+                    "numeric-interval-violation",
+                    "error",
+                    `value is outside the allowed interval ${def.numericInterval}`,
+                ),
+            )
+        }
+    }
+    return problems
+}
+
+function profileRefProblems(
+    def: ProfileRefDef,
+    value: unknown,
+): ValidationDiagnostic[] {
+    if (isReferenceMarker(value)) return []
+    if (typeof value !== "string") {
+        return [expectedType(def, "profile PID or reference", value)]
+    }
+    if (
+        def.allowedProfiles !== undefined &&
+        !normalizeList(def.allowedProfiles).has(value)
+    ) {
+        return [
+            attributeProblem(
+                def,
+                "profile-ref-violation",
+                "error",
+                `profile "${value}" is not in the allowed profiles`,
+            ),
+        ]
+    }
+    return []
+}
+
+function attrRefProblems(
+    record: ReadOnlyFDORecord,
+    def: AttrRefDef,
+    value: unknown,
+): ValidationDiagnostic[] {
+    if (typeof value !== "string") {
+        return [expectedType(def, "attribute PID", value)]
+    }
+    if (
+        def.allowedAttributes !== undefined &&
+        !normalizeList(def.allowedAttributes).has(value)
+    ) {
+        return [
+            attributeProblem(
+                def,
+                "attr-ref-violation",
+                "error",
+                `attribute "${value}" is not in the allowed attributes`,
+            ),
+        ]
+    }
+    if (!record.has(value)) {
+        return [
+            attributeProblem(
+                def,
+                "attr-ref-violation",
+                "warning",
+                `referenced attribute "${value}" is not present on this record`,
+            ),
+        ]
+    }
+    return []
+}
+
+function combinationProblems(
+    record: ReadOnlyFDORecord,
+    def: CombinationDef,
+    value: unknown,
+): ValidationDiagnostic[] {
+    if (!isRecord(value)) {
+        return [expectedType(def, "JSON object of member attributes", value)]
+    }
+    const members = def.allowedAttributesInCombination
+    if (members === undefined || members.length === 0) return []
+    const problems: ValidationDiagnostic[] = []
+    for (const [key, memberValue] of Object.entries(value)) {
+        const member = members.find(
+            (candidate) => candidate.pid === key || candidate.name === key,
+        )
+        if (member === undefined) {
+            problems.push(
+                attributeProblem(
+                    def,
+                    "combination-violation",
+                    "error",
+                    `combination key "${key}" is not a member of this combination`,
+                ),
+            )
+        } else {
+            problems.push(...entryProblems(record, member, memberValue))
+        }
+    }
+    return problems
+}
+
+function unionProblems(
+    record: ReadOnlyFDORecord,
+    def: UnionDef,
+    value: unknown,
+): ValidationDiagnostic[] {
+    const members = def.allowedAttributesInUnion
+    if (members === undefined || members.length === 0) return []
+    const matches = members.some(
+        (member) => entryProblems(record, member, value).length === 0,
+    )
+    if (matches) return []
+    return [
+        attributeProblem(
+            def,
+            "union-violation",
+            "error",
+            "value does not match any member of the union",
+        ),
+    ]
+}
+
+function declaredProfilePids(
+    value: string | ReferenceMarker | (string | ReferenceMarker)[] | undefined,
+): PID[] {
+    if (value === undefined) return []
+    const entries = Array.isArray(value) ? value : [value]
+    return entries.filter((entry): entry is PID => typeof entry === "string")
+}
+
+function isSyntaxDef(def: DefaultAttributeDef): def is SyntaxDef {
+    return def.defType === "syntax"
+}
+
+function isProfileRefDef(def: DefaultAttributeDef): def is ProfileRefDef {
+    return def.defType === "profileRef"
+}
+
+function isAttrRefDef(def: DefaultAttributeDef): def is AttrRefDef {
+    return def.defType === "attrRef"
+}
+
+function isCombinationDef(def: DefaultAttributeDef): def is CombinationDef {
+    return def.defType === "combination"
+}
+
+function isUnionDef(def: DefaultAttributeDef): def is UnionDef {
+    return def.defType === "union"
+}
+
+function isVocabularyDef(def: DefaultAttributeDef): def is VocabularyDef {
+    return def.defType === "vocabulary"
+}
+
+function intervalViolated(subject: number, interval: NumericInterval): boolean {
+    return (
+        subject < interval.min ||
+        (subject === interval.min && !interval.minInclusive) ||
+        subject > interval.max ||
+        (subject === interval.max && !interval.maxInclusive)
+    )
+}
+
+function cardinalityBound(cardinality: string): { min: number; max: number } {
+    const separator = cardinality.indexOf("..")
+    const minRaw = cardinality.slice(0, separator)
+    const maxRaw = cardinality.slice(separator + 2)
+    return {
+        min: Number(minRaw),
+        max: maxRaw === "*" ? Infinity : Number(maxRaw),
+    }
+}
+
+function collectionValues<T>(
+    collection: readonly T[] | Record<string, T>,
+): T[] {
+    return Array.isArray(collection)
+        ? [...collection]
+        : Object.values(collection)
+}
+
+function normalizeList(values: string | string[]): Set<string> {
+    return new Set(typeof values === "string" ? [values] : values)
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+    return typeof value === "object" && value !== null && !Array.isArray(value)
+}
+
+function isReferenceMarker(value: unknown): value is ReferenceMarker {
+    return (
+        typeof value === "object" &&
+        value !== null &&
+        "mark" in value &&
+        value.mark === "reference"
+    )
+}
+
+function expectedType(
+    def: DefaultAttributeDef,
+    expected: string,
+    value: unknown,
+): ValidationDiagnostic {
+    return attributeProblem(
+        def,
+        "invalid-type",
+        "error",
+        `expected ${expected}, got ${describe(value)}`,
+    )
+}
+
+function describe(value: unknown): string {
+    if (Array.isArray(value)) return "array"
+    return typeof value
+}
+
+function attributeProblem(
+    def: DefaultAttributeDef,
+    code: ValidationCode,
+    severity: ValidationSeverity,
+    detail: string,
+): ValidationDiagnostic {
+    return {
+        severity,
+        code,
+        attribute: def.pid,
+        message: `${def.name} (${def.pid}): ${detail}`,
+    }
+}

@@ -1,20 +1,17 @@
 import { describe, it, expect } from "vitest"
-import type { LocalID, CompleteFDORecord } from "../src/index.js"
+import type { LocalID, CompleteFDORecord, PID } from "../src/index.js"
 import {
     DefaultFDORecord,
     DefaultLocalFDORecord,
     PublishedFDOGraph,
 } from "../src/index.js"
 
-function publishedRecord(pid: string): CompleteFDORecord {
+function publishedRecord(pid: PID): CompleteFDORecord {
     const record = new DefaultFDORecord(pid)
     return record as CompleteFDORecord
 }
 
-function publishedMappedRecord(
-    localID: LocalID,
-    pid: string,
-): CompleteFDORecord {
+function publishedMappedRecord(localID: LocalID, pid: PID): CompleteFDORecord {
     const record = new DefaultLocalFDORecord(localID, pid)
     return record as CompleteFDORecord
 }

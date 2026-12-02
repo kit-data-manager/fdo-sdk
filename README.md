@@ -18,7 +18,9 @@ The two central packages are **`@fdo-sdk/primitives`** and
 
 Around them, `@fdo-sdk/simple-types` provides a small set of ready-made
 profiles and attributes used by the examples in this repository.
-`@fdo-sdk/docs` contains the generated API reference, and
+`@fdo-sdk/validator` checks records against profiles and attribute
+constraints, and `@fdo-sdk/codegen` is a seeded placeholder whose purpose is
+not defined yet. `@fdo-sdk/docs` contains the generated API reference, and
 `@fdo-sdk/playground` is a browser sandbox for trying the SDK without setting
 up a project.
 
@@ -36,17 +38,20 @@ up a project.
 - **Adapters** — publishing and resolving are interfaces, so the SDK does not
   prescribe a backend. `LocalTestingBackend` is an in-memory implementation
   for tests and local experiments; `TypidResolver` reads records from a Typed
-  PID Maker.
+  PID Maker, and `HandleNetResolver` resolves records from handle.net.
 
 ## Packages
 
-| Package                 | Directory               | Purpose                                                          |
-| ----------------------- | ----------------------- | ---------------------------------------------------------------- |
-| `@fdo-sdk/primitives`   | `packages/primitives`   | Records, profiles, graphs, references, adapters                  |
-| `@fdo-sdk/mapping`      | `packages/mapping`      | Continuous data-to-FDO mappings, testing backend, Typid resolver |
-| `@fdo-sdk/simple-types` | `packages/simple-types` | Ready-made attributes and profiles used by the examples          |
-| `@fdo-sdk/docs`         | `packages/docs`         | TypeDoc reference for primitives, mapping and simple-types       |
-| `@fdo-sdk/playground`   | `packages/playground`   | Browser playground for the examples (private, not published)     |
+| Package                 | Directory               | Purpose                                                                           |
+| ----------------------- | ----------------------- | --------------------------------------------------------------------------------- |
+| `@fdo-sdk/primitives`   | `packages/primitives`   | Records, profiles, graphs, references, adapters                                   |
+| `@fdo-sdk/mapping`      | `packages/mapping`      | Continuous data-to-FDO mappings, testing backend, Typid resolver                  |
+| `@fdo-sdk/simple-types` | `packages/simple-types` | Ready-made attributes and profiles used by the examples                           |
+| `@fdo-sdk/handle.net`   | `packages/handle.net`   | Resolve FDO records from handle.net                                               |
+| `@fdo-sdk/validator`    | `packages/validator`    | Validate records against profiles and attribute constraints                       |
+| `@fdo-sdk/codegen`      | `packages/codegen`      | Placeholder — purpose not yet defined (not implemented)                           |
+| `@fdo-sdk/docs`         | `packages/docs`         | TypeDoc reference for primitives, mapping, simple-types, handle.net and validator |
+| `@fdo-sdk/playground`   | `packages/playground`   | Browser playground for the examples (private, not published)                      |
 
 ## Install
 
@@ -165,6 +170,9 @@ Each package also has a short README with its specific API:
 - [`packages/primitives`](packages/primitives/README.md)
 - [`packages/mapping`](packages/mapping/README.md)
 - [`packages/simple-types`](packages/simple-types/README.md)
+- [`packages/handle.net`](packages/handle.net/README.md)
+- [`packages/validator`](packages/validator/README.md)
+- [`packages/codegen`](packages/codegen/README.md)
 - [`packages/docs`](packages/docs/README.md)
 - [`packages/playground`](packages/playground/README.md)
 
@@ -197,6 +205,7 @@ pnpm test:stream     # same as test, with interleaved output
 pnpm --filter @fdo-sdk/primitives test
 pnpm --filter @fdo-sdk/playground dev
 ```
+
 # Attributions
 
 The packages of this repository are built on the basis of the [FAIR Digital Objects Architecture Specification](https://fairdo-org.github.io/fdo-architecture-spec/) (CC-BY 4.0 License) and may use excerpts of the specification in method and parameter descriptions. These excerpts may be

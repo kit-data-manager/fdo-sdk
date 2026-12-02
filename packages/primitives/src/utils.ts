@@ -5,6 +5,7 @@ import type {
     CompleteFDORecord,
     CompleteLocalFDORecord,
 } from "./interfaces/index.js"
+import type { LocalID, PID } from "./types.js"
 
 export function toArray<T>(val: T | T[]): T[] {
     if (Array.isArray(val)) {
@@ -33,7 +34,9 @@ export function isCompleteLocal(
     return isLocal(record) && isComplete(record)
 }
 
-export function getRecordIdentifier(record: IdentifiableFDORecord): string {
+export function getRecordIdentifier(
+    record: IdentifiableFDORecord,
+): PID | LocalID {
     return (
         record.PID ??
         (isLocal(record)
