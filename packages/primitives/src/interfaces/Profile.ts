@@ -22,20 +22,3 @@ export interface ProfileDef<
     description?: string | string[]
     denyAdditionalAttributes?: boolean
 }
-
-export const Profile = {
-    /**
-     * @see ProfileDef
-     * @param details
-     */
-    make<
-        Attributes extends readonly AttributeDef<
-            string,
-            AttributeAnyType,
-            CardinalityType
-        >[],
-        UsedProfile extends ProfileDef<Attributes>,
-    >(details: UsedProfile): UsedProfile {
-        return details
-    },
-}
