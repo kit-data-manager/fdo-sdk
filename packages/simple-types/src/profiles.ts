@@ -1,5 +1,5 @@
-import { Profile } from "@fdo-sdk/primitives"
 import { SIMPLE_ATTRIBUTES } from "./attributes.js"
+import { Profile } from "@fdo-sdk/primitives"
 
 export const SIMPLE_PROFILES = {
     CORE: Profile.make({

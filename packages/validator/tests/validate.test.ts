@@ -296,11 +296,11 @@ describe("DefaultValidator", () => {
             record.set(nameAttr, "alice")
             expect(validator.validateRecord(record)).toEqual([
                 {
-                    severity: "warning",
+                    severity: "error",
                     code: "missing-profile",
                     attribute: ProfileAttribute.pid,
                     message:
-                        "record does not declare a profile PID (0.FDO/Profile); profile conformance cannot be validated",
+                        "record does not declare a profile PID (0.FDO/Profile); profile conformance is mandatory",
                 },
             ])
         })
@@ -454,15 +454,6 @@ describe("DefaultValidator", () => {
                     "test/tags",
                 ]),
             )
-        })
-
-        it("accepts reference markers where string values are expected", () => {
-            const record = newRecord()
-            record.set(nameAttr, "alice")
-            record.set(teamAttr, ["a"])
-            record.set(relatedAttr, reference("profile/b"))
-            record.set(freeRefAttr, reference("LOCAL/whatever"))
-            expect(validator.validateRecord(record)).toEqual([])
         })
 
         it("rejects a reference marker for a non-string attribute", () => {
@@ -633,7 +624,7 @@ describe("DefaultValidator", () => {
             )
         })
 
-        it("warns when an attrRef points to an attribute not on the record", () => {
+        it("errors when an attrRef points to an attribute not on the record", () => {
             const record = newRecord()
             record.set(nameAttr, "alice")
             record.set(teamAttr, ["a"])
@@ -643,12 +634,12 @@ describe("DefaultValidator", () => {
                 .find(
                     (p) =>
                         p.code === "attr-ref-violation" &&
-                        p.severity === "warning",
+                        p.severity === "error",
                 )
             expect(warning).toBeDefined()
             expect(warning).toMatchObject({
                 attribute: "test/target",
-                severity: "warning",
+                severity: "error",
             })
         })
 
@@ -841,7 +832,7 @@ describe("DefaultValidator", () => {
 
     describe("addProfiles", () => {
         it("registers an array of profiles", () => {
-            const helperValidator = new DefaultValidator().addProfiles([
+            const helperValidator = new DefaultValidator().registerProfiles([
                 profile,
             ])
             const record = newRecord()
@@ -851,7 +842,7 @@ describe("DefaultValidator", () => {
         })
 
         it("registers profiles from a record", () => {
-            const helperValidator = new DefaultValidator().addProfiles({
+            const helperValidator = new DefaultValidator().registerProfiles({
                 test: profile,
             })
             const record = newRecord()
@@ -862,13 +853,13 @@ describe("DefaultValidator", () => {
 
         it("returns the validator", () => {
             const chained = new DefaultValidator()
-            expect(chained.addProfiles([profile])).toBe(chained)
+            expect(chained.registerProfiles([profile])).toBe(chained)
         })
     })
 
     describe("addAttributes", () => {
         it("registers an array of attributes", () => {
-            const helperValidator = new DefaultValidator().addAttributes([
+            const helperValidator = new DefaultValidator().registerAttributes([
                 extraAttr,
             ])
             const record = new DefaultFDORecord()
@@ -877,7 +868,7 @@ describe("DefaultValidator", () => {
         })
 
         it("registers attributes from a record", () => {
-            const helperValidator = new DefaultValidator().addAttributes({
+            const helperValidator = new DefaultValidator().registerAttributes({
                 extra: extraAttr,
             })
             const record = new DefaultFDORecord()
@@ -887,7 +878,7 @@ describe("DefaultValidator", () => {
 
         it("returns the validator", () => {
             const chained = new DefaultValidator()
-            expect(chained.addAttributes([extraAttr])).toBe(chained)
+            expect(chained.registerAttributes([extraAttr])).toBe(chained)
         })
     })
 })

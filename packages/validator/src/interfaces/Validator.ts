@@ -8,6 +8,7 @@ import type {
     ProfileCollection,
     ValidationDiagnostic,
 } from "../types.js"
+import type { ResolveAdapter } from "@fdo-sdk/primitives"
 
 /**
  * Validates FDO records against profiles and attribute definitions that were
@@ -19,6 +20,16 @@ import type {
  * have to pass the profiles for every validation.
  */
 export interface Validator {
+    /**
+     * Automatically resolve all encountered profiles and attributes using
+     * the given resolver.
+     *
+     * @param resolver The resolver to use for resolving profile and attribute
+     * records
+     * @returns This validator, to allow chaining.
+     */
+    autoResolve(resolver: ResolveAdapter): this
+
     /**
      * Register a profile under its PID. The attributes declared by the profile
      * are registered as well.
@@ -45,7 +56,7 @@ export interface Validator {
      * @param profiles The profiles to register.
      * @returns This validator, to allow chaining.
      */
-    addProfiles(profiles: ProfileCollection): this
+    registerProfiles(profiles: ProfileCollection): this
 
     /**
      * Register several attribute definitions at once. Accepts an array of
@@ -55,7 +66,7 @@ export interface Validator {
      * @param attributes The attribute definitions to register.
      * @returns This validator, to allow chaining.
      */
-    addAttributes(attributes: AttributeCollection): this
+    registerAttributes(attributes: AttributeCollection): this
 
     /**
      * Validate a record. The record is checked against every profile it

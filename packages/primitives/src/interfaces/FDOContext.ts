@@ -1,6 +1,6 @@
 import type { DefaultAttributeDef } from "./AttributeDef.js"
 import type { PID } from "../types.js"
-import type { ProfileDef } from "./Profile.js"
+import type { ProfileDef } from "./ProfileDef.js"
 
 export interface FDOContext {
     readonly attributes: Map<PID, DefaultAttributeDef>

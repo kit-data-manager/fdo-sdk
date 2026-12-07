@@ -206,3 +206,16 @@ export const VocabularyDefProfile = Profile.makeExtends(
     },
     [RootProfile],
 )
+
+export const CoreProfiles = {
+    RootProfile,
+    ProfileDefProfile,
+    AttributeDefProfile,
+    AttributeDefSyntaxProfile,
+    AttributeDefProfileRefProfile,
+    AttributeDefAttrRefProfile,
+    AttributeDefCombProfile,
+    AttributeDefUnionProfile,
+    AttributeDefVocabularyRefProfile,
+    VocabularyDefProfile,
+}

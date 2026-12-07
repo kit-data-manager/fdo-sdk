@@ -107,7 +107,7 @@ export interface AttributeDefSyntax<
 export interface AttributeDefProfileRef<
     N extends string,
     Cardinality extends CardinalityType,
-> extends AttributeDef<N, ReferenceMarker | string, Cardinality> {
+> extends AttributeDef<N, string, Cardinality> {
     readonly defType: "profileRef"
     readonly allowedProfiles?: string | string[]
 }

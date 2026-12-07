@@ -15,7 +15,7 @@ import type {
     DefaultAttributeDef,
     Simplify,
 } from "./AttributeDef.js"
-import type { ProfileDef } from "./Profile.js"
+import type { ProfileDef } from "./ProfileDef.js"
 import {
     DataAttribute,
     ProfileAttribute,

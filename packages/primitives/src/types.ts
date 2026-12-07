@@ -23,7 +23,10 @@ export type ReferenceMarker = {
 /**
  * @internal
  */
-type AddMarker<T> = T | KeepMarker | SkipMarker
+type AddMarker<T> =
+    T extends Array<infer Inner>
+        ? (Inner | KeepMarker | SkipMarker | ReferenceMarker)[]
+        : T | KeepMarker | SkipMarker | ReferenceMarker
 
 /**
  * @internal

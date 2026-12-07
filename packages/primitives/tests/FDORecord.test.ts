@@ -4,7 +4,6 @@ import {
     type FDORecord,
     type LocalFDORecord,
     keep,
-    Profile,
     reference,
     referenceBidi,
     skip,
@@ -17,6 +16,7 @@ import {
     TypeAttribute,
 } from "../src/type-system/attributes.js"
 import { RootProfile } from "../src/type-system/profiles.js"
+import { Profile } from "../src/impl/Profile.js"
 
 const datasetNameAttr = Attribute.makeSyntax({
     name: "datasetName",

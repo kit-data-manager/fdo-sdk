@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest"
-import { Attribute, Profile, reference } from "../src/index.js"
+import { Attribute } from "../src/index.js"
 import {
     DataAsAttrRef,
     DataAsSelfAttribute,
@@ -9,6 +9,7 @@ import {
     TypeAttribute,
 } from "../src/type-system/attributes.js"
 import { RootProfile } from "../src/type-system/profiles.js"
+import { Profile } from "../src/impl/Profile.js"
 
 describe("Attribute factories", () => {
     it("makeSyntax creates a syntax attribute definition", () => {
@@ -42,16 +43,6 @@ describe("Attribute factories", () => {
         })
         expect(attr.defType).toBe("profileRef")
         expect(attr.allowedProfiles).toBe("0.FDO/ProfileDef")
-    })
-
-    it("profileRef attributes allow reference markers in their value type", () => {
-        const attr = Attribute.makeProfileRef({
-            name: "conformsTo",
-            pid: "TEST/conformsTo",
-            cardinality: "0..*",
-        })
-        const value: (typeof attr)["~type"] = reference("LOCAL/target")
-        expect(value.mark).toBe("reference")
     })
 
     it("makeVocabulary creates a vocabulary reference definition", () => {

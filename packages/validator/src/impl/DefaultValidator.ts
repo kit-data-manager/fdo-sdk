@@ -27,6 +27,7 @@ import type {
 } from "../types.js"
 import type { Validator } from "../interfaces/index.js"
 import { parseNumericInterval } from "../utils.js"
+import type { ResolveAdapter } from "@fdo-sdk/primitives"
 
 type SyntaxDef = AttributeDefSyntax<
     string,
@@ -71,6 +72,13 @@ export class DefaultValidator implements Validator {
     >()
     readonly #attributes = new Map<PID, DefaultAttributeDef>()
 
+    #autoResolver: ResolveAdapter | null = null
+
+    autoResolve(resolver: ResolveAdapter): this {
+        this.#autoResolver = resolver
+        return this
+    }
+
     registerProfile(profile: ProfileDef<readonly DefaultAttributeDef[]>): this {
         this.#profiles.set(profile.pid, profile)
         for (const attribute of profile.attributes) {
@@ -84,14 +92,14 @@ export class DefaultValidator implements Validator {
         return this
     }
 
-    addProfiles(profiles: ProfileCollection): this {
+    registerProfiles(profiles: ProfileCollection): this {
         for (const profile of collectionValues(profiles)) {
             this.registerProfile(profile)
         }
         return this
     }
 
-    addAttributes(attributes: AttributeCollection): this {
+    registerAttributes(attributes: AttributeCollection): this {
         for (const attribute of collectionValues(attributes)) {
             this.registerAttribute(attribute)
         }
@@ -104,11 +112,11 @@ export class DefaultValidator implements Validator {
 
         if (declaredProfiles.length === 0) {
             problems.push({
-                severity: "warning",
+                severity: "error",
                 code: "missing-profile",
                 attribute: ProfileAttribute.pid,
                 message:
-                    "record does not declare a profile PID (0.FDO/Profile); profile conformance cannot be validated",
+                    "record does not declare a profile PID (0.FDO/Profile); profile conformance is mandatory",
             })
         }
 
@@ -393,7 +401,7 @@ function attrRefProblems(
             attributeProblem(
                 def,
                 "attr-ref-violation",
-                "warning",
+                "error",
                 `referenced attribute "${value}" is not present on this record`,
             ),
         ]

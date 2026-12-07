@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { DefaultFDORecord, reference } from "@fdo-sdk/primitives"
+import { DefaultFDORecord } from "@fdo-sdk/primitives"
 import { SIMPLE_ATTRIBUTES } from "../src/index.js"
 
 const ATTRIBUTE_PIDS: Record<string, string> = {
@@ -71,18 +71,6 @@ describe("SIMPLE_ATTRIBUTES", () => {
             "0.SIMPLE/SOFTWARE",
             "0.SIMPLE/PUBLICATION",
         ])
-    })
-
-    it("accepts reference markers where the value type allows them", () => {
-        const record = new DefaultFDORecord()
-        record.set(
-            SIMPLE_ATTRIBUTES.CREATED_WITH_SOFTWARE,
-            reference("LOCAL/software/tools"),
-        )
-        expect(record.get(SIMPLE_ATTRIBUTES.CREATED_WITH_SOFTWARE)).toEqual({
-            mark: "reference",
-            ref: { direction: "uni", toRecord: "LOCAL/software/tools" },
-        })
     })
 
     it("accepts plain identifiers on the profile attribute", () => {

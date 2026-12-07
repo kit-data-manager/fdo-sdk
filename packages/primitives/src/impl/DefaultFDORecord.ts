@@ -20,7 +20,7 @@ import type {
     DefaultAttributeDef,
     Simplify,
 } from "../interfaces/index.js"
-import type { ProfileDef } from "../interfaces/Profile.js"
+import type { ProfileDef } from "../interfaces/ProfileDef.js"
 import {
     DataAttribute,
     ProfileAttribute,
