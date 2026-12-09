@@ -1,5 +1,4 @@
 import type {
-    AttributeDef,
     AttrsToObj,
     DefaultAttributeDef,
     DefaultProfileDef,

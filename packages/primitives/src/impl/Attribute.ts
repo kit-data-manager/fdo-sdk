@@ -9,6 +9,7 @@ import type {
     AttributeDefVocabularyRef,
     AttrsToObj,
     CardinalityType,
+    AttributeDefBase,
 } from "../interfaces/index.js"
 import type { Simplify } from "../types.js"
 
@@ -23,7 +24,7 @@ export const Attribute = {
         details: Simplify<
             Omit<AttributeDef<N, string, Cardinality>, "~type" | "defType">
         >,
-    ): AttributeDef<N, string, Cardinality> {
+    ): AttributeDefBase<N, string, Cardinality> {
         return withPhantomType({
             defType: "base",
             ...details,
@@ -99,7 +100,8 @@ export const Attribute = {
             AttributeType,
             CardinalityType
         >[],
-        Type extends AttributeType = Simplify<AttrsToObj<AttributesInComb>>,
+        Type extends AttributeType = Simplify<AttrsToObj<AttributesInComb>> &
+            Record<string, AttributeType | AttributeType[]>,
     >(
         details: Simplify<
             Omit<

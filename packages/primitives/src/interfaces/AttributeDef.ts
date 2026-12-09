@@ -11,7 +11,22 @@ export type AttributeDefTypes =
 
 export type CardinalityType = `${number}..${number | "*"}`
 
-export type AttributeType = string | boolean | number | Record<string, unknown>
+/**
+ * A value that can be stored as an attribute value or nested inside an
+ * attribute object value. Restricted to a JSON-compatible subset (e.g. no
+ * symbols) because records are serialized with structuredClone and
+ * JSON.stringify
+ */
+export type NestedAttributeType =
+    | string
+    | number
+    | boolean
+    | null
+    | NestedAttributeType[]
+    | { [key: string]: NestedAttributeType }
+
+export type AttributeType =
+    string | boolean | number | Record<string, NestedAttributeType>
 
 export type AnyAttributeDef =
     | AttributeDefBase<string, AttributeType, CardinalityType>
@@ -168,7 +183,8 @@ export interface AttributeDefCombination<
         AttributeType,
         CardinalityType
     >[],
-    Type extends AttributeType = Simplify<AttrsToObj<AttributesInComb>>,
+    Type extends AttributeType = Simplify<AttrsToObj<AttributesInComb>> &
+        Record<string, AttributeType | AttributeType[]>,
 > extends AttributeDef<N, Type, Cardinality> {
     readonly defType: "combination"
     readonly allowedAttributesInCombination?: AttributesInComb
@@ -271,7 +287,8 @@ export type AttrsToObj<
     ]: AttrTypeWithCardinality<Attribute>
 } & {
     [
-        Attribute in OptionalAttr<AttributeList[number]> |
-            RootAttrType<AttributeList[number]> as Attribute["name"]
+        Attribute in
+            | OptionalAttr<AttributeList[number]>
+            | RootAttrType<AttributeList[number]> as Attribute["name"]
     ]+?: AttrTypeWithCardinality<Attribute>
 }

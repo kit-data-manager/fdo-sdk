@@ -218,7 +218,10 @@ export class DefaultFDORecord<
                     )
                 }
 
-                mapped.set(attribute.pid, value)
+                mapped.set(
+                    attribute.pid,
+                    value as AttrTypeWithCardinality<DefaultAttributeDef>,
+                )
             }
         }
         this.addMap(mapped)
