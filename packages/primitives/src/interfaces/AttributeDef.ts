@@ -1,4 +1,4 @@
-import type { PID, ReferenceMarker } from "../types.js"
+import type { PID, Simplify } from "../types.js"
 
 export type AttributeDefTypes =
     | "base"
@@ -11,17 +11,33 @@ export type AttributeDefTypes =
 
 export type CardinalityType = `${number}..${number | "*"}`
 
-export type AttributeAnyType =
-    string | boolean | number | Record<string, unknown>
+export type AttributeType = string | boolean | number | Record<string, unknown>
 
-/**
- * Base interface for an attribute definition that all attribute definitions
- * must extend. An attribute has a name (N), allowed value types (Type) and a
- * cardinality (Cardinality, either "0..1", "1..1", "1..*", "0..*")
- */
+export type AnyAttributeDef =
+    | AttributeDefBase<string, AttributeType, CardinalityType>
+    | AttributeDefSyntax<
+          string,
+          CardinalityType,
+          PrimitiveTypes,
+          string | string[] | undefined
+      >
+    | AttributeDefProfileRef<string, CardinalityType>
+    | AttributeDefAttrRef<string, CardinalityType>
+    | AttributeDefCombination<
+          string,
+          CardinalityType,
+          AttributeDef<string, AttributeType, CardinalityType>[]
+      >
+    | AttributeDefUnion<
+          string,
+          CardinalityType,
+          AttributeDef<string, AttributeType, CardinalityType>[]
+      >
+    | AttributeDefVocabularyRef<string, CardinalityType>
+
 export interface AttributeDef<
     N extends string,
-    Type extends AttributeAnyType,
+    Type extends AttributeType,
     Cardinality extends CardinalityType,
 > {
     readonly defType: AttributeDefTypes
@@ -34,26 +50,40 @@ export interface AttributeDef<
 }
 
 /**
+ * Base interface for an attribute definition that all attribute definitions
+ * must extend. An attribute has a name (N), allowed value types (Type) and a
+ * cardinality (Cardinality, either "0..1", "1..1", "1..*", "0..*")
+ */
+export interface AttributeDefBase<
+    N extends string,
+    Type extends AttributeType,
+    Cardinality extends CardinalityType,
+> extends AttributeDef<N, Type, Cardinality> {
+    readonly defType: "base"
+}
+
+/**
  * Default type signature for an attribute definition, can be used to express
  * any attribute
  */
 export type DefaultAttributeDef = AttributeDef<
     string,
-    AttributeAnyType,
+    AttributeType,
     CardinalityType
 >
 
-type PrimitiveValue<
-    PrimitiveType extends "string" | "number" | "integer" | "boolean",
-> = PrimitiveType extends "string"
-    ? string | ReferenceMarker
-    : PrimitiveType extends "number"
-      ? number
-      : PrimitiveType extends "integer"
-        ? number
-        : PrimitiveType extends "boolean"
-          ? boolean
-          : string
+export type PrimitiveTypes = "string" | "number" | "integer" | "boolean"
+
+type PrimitiveValue<PrimitiveType extends PrimitiveTypes> =
+    PrimitiveType extends "string"
+        ? string
+        : PrimitiveType extends "number"
+          ? number
+          : PrimitiveType extends "integer"
+            ? number
+            : PrimitiveType extends "boolean"
+              ? boolean
+              : string
 
 /**
  * The value type of a syntax attribute: the primitive type, narrowed to the
@@ -63,10 +93,9 @@ type PrimitiveValue<
  * would otherwise index into `undefined` and collapse the whole conditional
  * to `unknown`, breaking assignability to the attribute base types.
  */
-type SyntaxValueType<
-    PrimitiveType extends "string" | "number" | "integer" | "boolean",
+type SyntaxValueType<PrimitiveType extends PrimitiveTypes, Whitelist> = [
     Whitelist,
-> = [Whitelist] extends [undefined] // only undefined extends undefined
+] extends [undefined] // only undefined extends undefined
     ? PrimitiveValue<PrimitiveType>
     : Whitelist extends string | string[]
       ? Whitelist extends string[]
@@ -84,7 +113,7 @@ type SyntaxValueType<
 export interface AttributeDefSyntax<
     N extends string,
     Cardinality extends CardinalityType,
-    PrimitiveType extends "string" | "number" | "integer" | "boolean",
+    PrimitiveType extends PrimitiveTypes,
     Whitelist extends string | string[] | undefined = undefined,
 > extends AttributeDef<
     N,
@@ -92,7 +121,7 @@ export interface AttributeDefSyntax<
     Cardinality
 > {
     readonly defType: "syntax"
-    readonly primitiveDataType?: PrimitiveType
+    readonly primitiveDataType: PrimitiveType
     readonly regex?: string
     readonly numericInterval?: `${"[" | "("}${number}, ${number}${"]" | ")"}`
     readonly whitelist?: Whitelist
@@ -136,10 +165,10 @@ export interface AttributeDefCombination<
     Cardinality extends CardinalityType,
     AttributesInComb extends AttributeDef<
         string,
-        AttributeAnyType,
+        AttributeType,
         CardinalityType
     >[],
-    Type extends AttributeAnyType = Simplify<AttrsToObj<AttributesInComb>>,
+    Type extends AttributeType = Simplify<AttrsToObj<AttributesInComb>>,
 > extends AttributeDef<N, Type, Cardinality> {
     readonly defType: "combination"
     readonly allowedAttributesInCombination?: AttributesInComb
@@ -155,10 +184,10 @@ export interface AttributeDefUnion<
     Cardinality extends CardinalityType,
     AttributesInUnion extends AttributeDef<
         string,
-        AttributeAnyType,
+        AttributeType,
         CardinalityType
     >[],
-    Type extends AttributeAnyType = AttributesInUnion[number]["~type"],
+    Type extends AttributeType = AttributesInUnion[number]["~type"],
 > extends AttributeDef<N, Type, Cardinality> {
     readonly defType: "union"
     readonly allowedAttributesInUnion?: AttributesInUnion
@@ -177,17 +206,51 @@ export interface AttributeDefVocabularyRef<
     readonly SPARQLCheck?: string
 }
 
-export type RequiredAttr<A> = A extends OptionalAttr<A> ? never : A
-export type MultiValueAttr<A> = A extends SingleValueAttr<A> ? never : A
-export type SingleValueAttr<A> =
-    A extends AttributeDef<string, AttributeAnyType, `${number}..1`> ? A : never
-export type OptionalAttr<A> =
-    A extends AttributeDef<string, AttributeAnyType, `0..${number | "*"}`>
+type RequiredAttr<A> = A extends OptionalAttr<A> ? never : A
+type MultiValueAttr<A> = A extends SingleValueAttr<A> ? never : A
+type SingleValueAttr<A> =
+    A extends AttributeDef<string, AttributeType, `${number}..1`> ? A : never
+type OptionalAttr<A> =
+    A extends AttributeDef<string, AttributeType, `0..${number | "*"}`>
         ? A
         : never
 export type AttrTypeWithCardinality<
-    A extends AttributeDef<string, AttributeAnyType, CardinalityType>,
-> = A extends MultiValueAttr<A> ? A["~type"] | A["~type"][] : A["~type"]
+    A extends AttributeDef<string, AttributeType, CardinalityType>,
+    // Whether to allow undefined as a value for optional types
+    AllowOptional extends boolean = false,
+> =
+    A extends MultiValueAttr<A>
+        ? | A["~type"]
+          | A["~type"][]
+          | (A extends OptionalAttr<A>
+                ? AllowOptional extends true
+                    ? undefined
+                    : never
+                : never)
+        : | A["~type"]
+          | (A extends OptionalAttr<A>
+                ? AllowOptional extends true
+                    ? undefined
+                    : never
+                : never)
+
+type FilterRootTypes<A> =
+    A extends AttributeDef<
+        "FDO_type" | "FDO_data" | "FDO_profile",
+        AttributeType,
+        CardinalityType
+    >
+        ? never
+        : A
+
+type RootAttrType<A> =
+    A extends AttributeDef<
+        "FDO_type" | "FDO_data" | "FDO_profile",
+        AttributeType,
+        CardinalityType
+    >
+        ? A
+        : never
 
 /**
  * @internal
@@ -197,17 +260,18 @@ export type AttrTypeWithCardinality<
 export type AttrsToObj<
     AttributeList extends readonly AttributeDef<
         string,
-        AttributeAnyType,
+        AttributeType,
         CardinalityType
     >[],
 > = {
     [
-        Attribute in RequiredAttr<AttributeList[number]> as Attribute["name"]
+        Attribute in FilterRootTypes<
+            RequiredAttr<AttributeList[number]>
+        > as Attribute["name"]
     ]: AttrTypeWithCardinality<Attribute>
 } & {
     [
-        Attribute in OptionalAttr<AttributeList[number]> as Attribute["name"]
+        Attribute in OptionalAttr<AttributeList[number]> |
+            RootAttrType<AttributeList[number]> as Attribute["name"]
     ]+?: AttrTypeWithCardinality<Attribute>
 }
-
-export type Simplify<T> = { [K in keyof T]: T[K] } & {}

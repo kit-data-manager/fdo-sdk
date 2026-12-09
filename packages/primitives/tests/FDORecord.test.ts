@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest"
+import { describe, it, expect, expectTypeOf } from "vitest"
 import {
     Attribute,
     type FDORecord,
@@ -9,6 +9,7 @@ import {
     skip,
     DefaultFDORecord,
     DefaultLocalFDORecord,
+    assertIsComplete,
 } from "../src/index.js"
 import {
     DataAttribute,
@@ -17,6 +18,12 @@ import {
 } from "../src/type-system/attributes.js"
 import { RootProfile } from "../src/type-system/profiles.js"
 import { Profile } from "../src/impl/Profile.js"
+
+const baseAttr = Attribute.makeBase({
+    name: "base",
+    pid: "some/pid0",
+    cardinality: "1..1",
+})
 
 const datasetNameAttr = Attribute.makeSyntax({
     name: "datasetName",
@@ -76,11 +83,19 @@ const conformsToAttr = Attribute.makeProfileRef({
     cardinality: "0..*",
 })
 
-const HMCProfile = Profile.make({
-    pid: "profile/pid",
-    name: "HMC Profile",
-    attributes: [datasetNameAttr, authorsAttr, dateCreatedAttr, conformsToAttr],
-})
+const HMCProfile = Profile.makeExtends(
+    {
+        pid: "profile/pid",
+        name: "HMC Profile",
+        attributes: [
+            datasetNameAttr,
+            authorsAttr,
+            dateCreatedAttr,
+            conformsToAttr,
+        ],
+    },
+    [RootProfile],
+)
 
 describe("FDORecord (via DefaultLocalFDORecord)", () => {
     describe("construction", () => {
@@ -98,6 +113,12 @@ describe("FDORecord (via DefaultLocalFDORecord)", () => {
         it("can be used without a local ID", () => {
             const r = new DefaultFDORecord()
             expect(r.PID).toBeUndefined()
+        })
+
+        it("has no ensured attributes on construction", () => {
+            const r: FDORecord = new DefaultLocalFDORecord("LOCAL/1", "rec/pid")
+            expectTypeOf(r).toEqualTypeOf<FDORecord<never>>()
+            expectTypeOf(r["~attributes"]).toEqualTypeOf<{}>()
         })
     })
 
@@ -185,6 +206,37 @@ describe("FDORecord (via DefaultLocalFDORecord)", () => {
                 /Cannot remove mandatory attributes/,
             )
         })
+
+        it("respects the ensured attributes in get and set", () => {
+            const r: FDORecord = new DefaultLocalFDORecord("LOCAL/1")
+            expectTypeOf(r.get(baseAttr)).toEqualTypeOf<string | undefined>()
+            expectTypeOf(r.get(fromAttr)).toEqualTypeOf<
+                string | string[] | undefined
+            >()
+            const r1 = r.set(baseAttr, "target/pid").set(fromAttr, "target/pid")
+            expectTypeOf(r1.get(baseAttr)).toEqualTypeOf<string>()
+            expectTypeOf(r1.get(fromAttr)).toEqualTypeOf<string | string[]>()
+        })
+
+        it("asserts the existence of a mandatory attribute with has", () => {
+            const r: FDORecord = new DefaultLocalFDORecord("LOCAL/1")
+            expectTypeOf(r.get(datasetNameAttr)).toEqualTypeOf<
+                string | undefined
+            >()
+            if (r.has(datasetNameAttr)) {
+                expectTypeOf(r.get(datasetNameAttr)).toEqualTypeOf<string>()
+            }
+        })
+
+        it("asserts the existence of an optional attribute with has", () => {
+            const r: FDORecord = new DefaultLocalFDORecord("LOCAL/1")
+            expectTypeOf(r.get(fromAttr)).toEqualTypeOf<
+                string | string[] | undefined
+            >()
+            if (r.has(fromAttr)) {
+                expectTypeOf(r.get(fromAttr)).toEqualTypeOf<string | string[]>()
+            }
+        })
     })
 
     describe("getAll", () => {
@@ -234,6 +286,15 @@ describe("FDORecord (via DefaultLocalFDORecord)", () => {
             r.set(testAttr, ["x"])
             r.addAttribute(testAttr, "y")
             expect(r.get(testAttr)).toEqual(["x", "y"])
+        })
+
+        it("adds the passed attribute to the ensured attributes", () => {
+            const r: FDORecord = new DefaultLocalFDORecord("LOCAL/1")
+            expectTypeOf(r.get(datasetNameAttr)).toEqualTypeOf<
+                string | undefined
+            >()
+            const r1 = r.addAttribute(datasetNameAttr, "target/pid")
+            expectTypeOf(r1.get(datasetNameAttr)).toEqualTypeOf<string>()
         })
     })
 
@@ -294,6 +355,23 @@ describe("FDORecord (via DefaultLocalFDORecord)", () => {
             r.addReference(fromAttr, "target/pid")
             expect(r.get(fromAttr)).toEqual(["existing", "target/pid"])
         })
+
+        it("throws if the target record has no PID or LocalID", () => {
+            const invalidRecord = {} as unknown as LocalFDORecord
+            const r: FDORecord = new DefaultLocalFDORecord("LOCAL/1")
+            expect(() => r.addReference(fromAttr, invalidRecord)).toThrow(
+                /Cannot add reference to target because target has no PID and no LocalID/,
+            )
+        })
+
+        it("adds the passed attribute to the ensured attributes", () => {
+            const r: FDORecord = new DefaultLocalFDORecord("LOCAL/1")
+            expectTypeOf(r.get(fromAttr)).toEqualTypeOf<
+                string | string[] | undefined
+            >()
+            const r1 = r.addReference(fromAttr, "target/pid")
+            expectTypeOf(r1.get(fromAttr)).toEqualTypeOf<string | string[]>()
+        })
     })
 
     describe("addReferenceBidi", () => {
@@ -332,6 +410,25 @@ describe("FDORecord (via DefaultLocalFDORecord)", () => {
             r.addReferenceBidi(fromAttr, toAttr, "target/pid")
             expect(r.get(fromAttr)).toEqual(["existing", "target/pid"])
         })
+
+        it("throws if the target record has no PID or LocalID", () => {
+            const invalidRecord = {} as unknown as LocalFDORecord
+            const r: FDORecord = new DefaultFDORecord()
+            expect(() =>
+                r.addReferenceBidi(fromAttr, toAttr, invalidRecord),
+            ).toThrow(
+                /Cannot add reference to target because target has no PID and no LocalID/,
+            )
+        })
+
+        it("adds the passed attribute to the ensured attributes", () => {
+            const r: FDORecord = new DefaultLocalFDORecord("LOCAL/1")
+            expectTypeOf(r.get(fromAttr)).toEqualTypeOf<
+                string | string[] | undefined
+            >()
+            const r1 = r.addReferenceBidi(fromAttr, toAttr, "target/pid")
+            expectTypeOf(r1.get(fromAttr)).toEqualTypeOf<string | string[]>()
+        })
     })
 
     describe("addData / getData", () => {
@@ -358,6 +455,20 @@ describe("FDORecord (via DefaultLocalFDORecord)", () => {
         it("throws when declaring a missing attribute as data without a value", () => {
             const r: FDORecord = new DefaultLocalFDORecord("LOCAL/1")
             expect(() => r.addData("missing/pid")).toThrow(/Cannot declare/)
+            expect(() => r.addData(datasetNameAttr)).toThrow(/Cannot declare/)
+        })
+
+        it("adds the data attribute and the passed attribute to the ensured attributes", () => {
+            const r: FDORecord = new DefaultLocalFDORecord("LOCAL/1")
+            expectTypeOf(r.getData()).toEqualTypeOf<
+                string | string[] | undefined
+            >()
+            expectTypeOf(r.get(datasetNameAttr)).toEqualTypeOf<
+                string | undefined
+            >()
+            const r1 = r.addData(datasetNameAttr, "self")
+            expectTypeOf(r1.getData()).toEqualTypeOf<string | string[]>()
+            expectTypeOf(r1.get(datasetNameAttr)).toEqualTypeOf<string>()
         })
     })
 
@@ -374,6 +485,28 @@ describe("FDORecord (via DefaultLocalFDORecord)", () => {
             expect(() => r.addType(typeIdentifierAttr)).toThrow(
                 /Cannot declare/,
             )
+            expect(() => r.addType("missing/pid")).toThrow(/Cannot declare/)
+        })
+
+        it("doesn't throw if no value is given and the target attribute exists", () => {
+            const r: FDORecord = new DefaultLocalFDORecord("LOCAL/1")
+            r.addAttribute(typeIdentifierAttr, "test")
+            expect(() => r.addType(typeIdentifierAttr)).not.toThrow(
+                /Cannot declare/,
+            )
+        })
+
+        it("adds the type attribute and the passed attribute to the ensured attributes", () => {
+            const r: FDORecord = new DefaultLocalFDORecord("LOCAL/1")
+            expectTypeOf(r.getType()).toEqualTypeOf<
+                string | string[] | undefined
+            >()
+            expectTypeOf(r.get(datasetNameAttr)).toEqualTypeOf<
+                string | undefined
+            >()
+            const r1 = r.addType(datasetNameAttr, "self")
+            expectTypeOf(r1.getType()).toEqualTypeOf<string | string[]>()
+            expectTypeOf(r1.get(datasetNameAttr)).toEqualTypeOf<string>()
         })
     })
 
@@ -444,6 +577,52 @@ describe("FDORecord (via DefaultLocalFDORecord)", () => {
             ])
         })
 
+        it("adds references for any identified record", () => {
+            const r: FDORecord = new DefaultLocalFDORecord("LOCAL/1")
+            const mandatoryFromAttr = Attribute.makeRefined(fromAttr, "1..*")
+            const testProfile = Profile.make({
+                name: "testProfile",
+                pid: "test/profile",
+                attributes: [mandatoryFromAttr],
+            })
+            const a = new DefaultLocalFDORecord("LOCAL/target")
+            const b = new DefaultFDORecord("20.26/test")
+                .addType("some/pid1", "test")
+                .addData("some/pid2", "test")
+                .set(ProfileAttribute, "test")
+
+            assertIsComplete(b)
+
+            r.addProfile(testProfile, {
+                from: [reference(a), reference(b)],
+            })
+
+            expect(r.get(fromAttr)).toEqual([a.localID, b.PID])
+        })
+
+        it("adds bidi single references for any identified record", () => {
+            const r: FDORecord = new DefaultLocalFDORecord("LOCAL/1")
+            const mandatoryFromAttr = Attribute.makeRefined(fromAttr, "1..*")
+            const testProfile = Profile.make({
+                name: "testProfile",
+                pid: "test/profile",
+                attributes: [mandatoryFromAttr],
+            })
+            const a = new DefaultLocalFDORecord("LOCAL/target")
+            const b = new DefaultFDORecord("20.26/test")
+                .addType("some/pid1", "test")
+                .addData("some/pid2", "test")
+                .set(ProfileAttribute, "test")
+
+            assertIsComplete(b)
+
+            r.addProfile(testProfile, {
+                from: [referenceBidi(toAttr, a), referenceBidi(toAttr, b)],
+            })
+
+            expect(r.get(fromAttr)).toEqual([a.localID, b.PID])
+        })
+
         it("adds multiple references and keeps primitive values", () => {
             const r: FDORecord = new DefaultLocalFDORecord("LOCAL/1")
             r.addProfile(HMCProfile, {
@@ -511,6 +690,156 @@ describe("FDORecord (via DefaultLocalFDORecord)", () => {
             expect(r.getType()).toBe(TypeAttribute.pid)
             expect(r.getData()).toBe("self")
             expect(r.getProfile()).toContain(RootProfile.pid)
+        })
+
+        it("catches invalid objects in the addProfile call", () => {
+            const r: FDORecord = new DefaultLocalFDORecord("LOCAL/1")
+            expect(() =>
+                r.addProfile(RootProfile, {
+                    FDO_type: TypeAttribute.pid,
+                    FDO_profile: RootProfile.pid,
+                    // @ts-ignore
+                    FDO_data: { mark: "Breaking" },
+                }),
+            ).toThrow(
+                /addProfile contains illegal value of type object on attribute/,
+            )
+        })
+
+        it("adds the profile attribute and all defined attributes to the ensured attributes", () => {
+            const r: FDORecord = new DefaultLocalFDORecord("LOCAL/1")
+
+            expectTypeOf(r.getProfile()).toEqualTypeOf<
+                string | string[] | undefined
+            >()
+            expectTypeOf(r.get(datasetNameAttr)).toEqualTypeOf<
+                string | undefined
+            >()
+            expectTypeOf(r.get(dateCreatedAttr)).toEqualTypeOf<
+                string | undefined
+            >()
+
+            const r1 = r.addProfile(HMCProfile, {
+                datasetName: "first",
+                authors: ["me", "you"],
+                dateCreated: "today",
+            })
+
+            expectTypeOf(r1.getProfile()).toEqualTypeOf<string | string[]>()
+            expectTypeOf(r1.get(datasetNameAttr)).toEqualTypeOf<string>()
+            // Date created it optional but is defined above, so not undefined
+            expectTypeOf(r1.get(dateCreatedAttr)).toEqualTypeOf<string>()
+            // Conforms to is optional and no defined, so stays potentially undefined
+            expectTypeOf(r1.get(conformsToAttr)).toEqualTypeOf<
+                string | string[] | undefined
+            >()
+        })
+
+        it("accepts the root profile attributes as keys", () => {
+            const r: FDORecord = new DefaultLocalFDORecord("LOCAL/1")
+            const r1 = r.addProfile(RootProfile, {
+                FDO_type: TypeAttribute.pid,
+                FDO_profile: RootProfile.pid,
+                FDO_data: "self",
+            })
+            expectTypeOf(r1.getType()).toEqualTypeOf<string | string[]>()
+            expectTypeOf(r1.getData()).toEqualTypeOf<string | string[]>()
+            expectTypeOf(r1.getProfile()).toEqualTypeOf<string | string[]>()
+        })
+
+        it("accepts inherited root attributes as optional keys on extended profiles", () => {
+            const r: FDORecord = new DefaultLocalFDORecord("LOCAL/1")
+            const r1 = r.addProfile(HMCProfile, {
+                datasetName: "first",
+                FDO_profile: "0.FDO/Other",
+            })
+            expectTypeOf(r1.get(datasetNameAttr)).toEqualTypeOf<string>()
+            expectTypeOf(r1.getProfile()).toEqualTypeOf<string | string[]>()
+        })
+
+        it("still tracks only the attributes that were defined", () => {
+            const r: FDORecord = new DefaultLocalFDORecord("LOCAL/1")
+            const r1 = r.addProfile(HMCProfile, {
+                datasetName: "first",
+            })
+            expectTypeOf(r1.get(datasetNameAttr)).toEqualTypeOf<string>()
+            expectTypeOf(r1.get(dateCreatedAttr)).toEqualTypeOf<
+                string | undefined
+            >()
+        })
+    })
+
+    describe("hasProfile", () => {
+        it("returns false if the profile is not present", () => {
+            const r: FDORecord = new DefaultLocalFDORecord("LOCAL/1")
+            expect(r.hasProfile(HMCProfile)).toBeFalsy()
+        })
+
+        it("returns true if the profile is present", () => {
+            const r: FDORecord = new DefaultLocalFDORecord("LOCAL/1")
+            r.addProfile(HMCProfile, {
+                datasetName: "first",
+            })
+            expect(r.hasProfile(HMCProfile)).toBeTruthy()
+        })
+
+        it("returns true if the profile is present by PID", () => {
+            const r: FDORecord = new DefaultLocalFDORecord("LOCAL/1")
+            r.addProfile(HMCProfile, {
+                datasetName: "first",
+            })
+            expect(r.hasProfile(HMCProfile.pid)).toBeTruthy()
+        })
+
+        it("returns true if the profile is present and multiple profiles are present", () => {
+            const r: FDORecord = new DefaultLocalFDORecord("LOCAL/1")
+
+            const secondProfile = Profile.makeExtends(
+                {
+                    attributes: [fromAttr],
+                    name: "Second Profile",
+                    pid: "second/profile",
+                },
+                [HMCProfile],
+            )
+
+            const thirdProfile = Profile.make({
+                pid: "third/profile",
+                name: "Third profile",
+                attributes: [],
+            })
+
+            r.addProfile(HMCProfile, {
+                datasetName: "first",
+            })
+            r.addProfile(secondProfile, {
+                datasetName: "first",
+            })
+            expect(r.hasProfile(HMCProfile)).toBeTruthy()
+            expect(r.hasProfile(secondProfile)).toBeTruthy()
+            expect(r.hasProfile(thirdProfile)).toBeFalsy()
+        })
+
+        it("asserts the existence only of mandatory attributes", () => {
+            const r: FDORecord = new DefaultLocalFDORecord("LOCAL/1")
+
+            expectTypeOf(r.getProfile()).toEqualTypeOf<
+                string | string[] | undefined
+            >()
+            expectTypeOf(r.get(datasetNameAttr)).toEqualTypeOf<
+                string | undefined
+            >()
+            expectTypeOf(r.get(dateCreatedAttr)).toEqualTypeOf<
+                string | undefined
+            >()
+
+            if (r.hasProfile(HMCProfile)) {
+                expectTypeOf(r.getProfile()).toEqualTypeOf<string | string[]>()
+                expectTypeOf(r.get(datasetNameAttr)).toEqualTypeOf<string>()
+                expectTypeOf(r.get(dateCreatedAttr)).toEqualTypeOf<
+                    string | undefined
+                >()
+            }
         })
     })
 

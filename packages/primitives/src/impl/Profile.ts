@@ -1,22 +1,13 @@
-import type {
-    AttributeAnyType,
-    AttributeDef,
-    CardinalityType,
-    ProfileDef,
-} from "../interfaces/index.js"
+import type { ProfileDef, AnyAttributeDef } from "../interfaces/index.js"
 
 export const Profile = {
     /**
      * @see ProfileDef
      * @param details
      */
-    make<
-        Attributes extends readonly AttributeDef<
-            string,
-            AttributeAnyType,
-            CardinalityType
-        >[],
-    >(details: ProfileDef<Attributes>): ProfileDef<Attributes> {
+    make<Attributes extends readonly AnyAttributeDef[]>(
+        details: ProfileDef<Attributes>,
+    ): ProfileDef<Attributes> {
         return details
     },
 
@@ -26,16 +17,8 @@ export const Profile = {
      * @param parentProfiles
      */
     makeExtends<
-        Attributes extends AttributeDef<
-            string,
-            AttributeAnyType,
-            CardinalityType
-        >,
-        ParentAttributes extends AttributeDef<
-            string,
-            AttributeAnyType,
-            CardinalityType
-        >,
+        Attributes extends AnyAttributeDef,
+        ParentAttributes extends AnyAttributeDef,
     >(
         details: ProfileDef<Attributes[]>,
         parentProfiles: ProfileDef<ParentAttributes[]>[],

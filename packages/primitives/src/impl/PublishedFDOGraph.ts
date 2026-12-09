@@ -1,4 +1,4 @@
-import type { AttributeAnyType, ReadOnlyFDOGraph } from "../interfaces/index.js"
+import type { AttributeType, ReadOnlyFDOGraph } from "../interfaces/index.js"
 import type { CompleteFDORecord } from "../interfaces/index.js"
 import type { LocalID, PID } from "../types.js"
 
@@ -38,7 +38,7 @@ export class PublishedFDOGraph<
         return this.getRecords().find(predicate)
     }
 
-    toJSON(): Record<string, Record<string, AttributeAnyType>>[] {
+    toJSON(): Record<string, Record<string, AttributeType>>[] {
         const entries = this.getRecords().map((record) => [
             this.labelOf(record),
             record.toJSON(),

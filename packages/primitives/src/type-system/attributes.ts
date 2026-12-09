@@ -64,7 +64,7 @@ export const NameAttribute = Attribute.makeSyntax({
     name: "FDO_resource_name",
     pid: "0.FDO/Name",
     description: "A localized human-readable name for the identified resource",
-    cardinality: "0..*",
+    cardinality: "1..*",
     primitiveDataType: "string",
 })
 
@@ -82,7 +82,7 @@ export const CardinalityAttribute = Attribute.makeSyntax({
     pid: "0.FDO/Cardinality",
     description:
         "Obligation and repeatability of the given attribute in an FDO record that uses this attribute.",
-    cardinality: "0..1",
+    cardinality: "1..1",
     primitiveDataType: "string",
     regex: String.raw`^(\d+)(\.\.(\d+|\*))?$`,
 })
@@ -96,7 +96,7 @@ export const PrimitiveDataTypeAttribute = Attribute.makeSyntax({
     pid: "0.FDO/PrimitiveDataType",
     description:
         "A basic classification of which type of value an attribute is allowed to take on.",
-    cardinality: "0..1",
+    cardinality: "1..1",
     primitiveDataType: "string",
     whitelist: ["string", "number", "integer", "boolean"],
 })

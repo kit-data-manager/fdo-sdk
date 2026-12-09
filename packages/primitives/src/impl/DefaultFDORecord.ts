@@ -2,30 +2,34 @@ import type {
     FDORecord,
     IdentifiableFDORecord,
     CompleteFDORecord,
+    DefaultProfileDef,
 } from "../interfaces/index.js"
 import {
+    type ExtractMandatoryAttrNames,
+    type Has,
     type LocalID,
     type PID,
+    type ProfileAttrObject,
     type ReferenceDeclaration,
+    type ReferenceMarker,
+    type RestrictToProfileAttributes,
+    type ToString,
     type WithMarkers,
 } from "../types.js"
 import { isComplete, toArray } from "../utils.js"
 import { isKeep, isReference, isSkip } from "./markers.js"
 import type {
-    AttributeAnyType,
+    AttributeType,
     AttributeDef,
-    AttrsToObj,
     AttrTypeWithCardinality,
     CardinalityType,
     DefaultAttributeDef,
-    Simplify,
 } from "../interfaces/index.js"
-import type { ProfileDef } from "../interfaces/ProfileDef.js"
 import {
     DataAttribute,
     ProfileAttribute,
     TypeAttribute,
-} from "../type-system/attributes.js"
+} from "../type-system/index.js"
 
 /**
  * Base implementation of the {@link FDORecord} interface. Can hold a PID to be
@@ -33,7 +37,11 @@ import {
  *
  * Consider using {@link DefaultLocalFDORecord} if you are creating FDOs
  */
-export class DefaultFDORecord implements FDORecord {
+export class DefaultFDORecord<
+    EnsuredAttributes extends string = never,
+> implements FDORecord<EnsuredAttributes> {
+    readonly "~attributes": { [K in EnsuredAttributes]: true }
+
     readonly PID: PID | undefined
 
     protected attributes: Map<
@@ -46,9 +54,10 @@ export class DefaultFDORecord implements FDORecord {
         this.PID = pid
     }
 
-    addRecord(record: FDORecord): void {
+    addRecord(record: FDORecord): this {
         const recordMap = record.getAll()
         this.addMap(recordMap)
+        return this
     }
 
     protected addMap(
@@ -66,23 +75,38 @@ export class DefaultFDORecord implements FDORecord {
         }
     }
 
-    addAttribute<Attr extends DefaultAttributeDef>(
-        attribute: Attr | PID,
-        value: Attr extends DefaultAttributeDef
-            ? AttrTypeWithCardinality<Attr>
-            : AttrTypeWithCardinality<DefaultAttributeDef>,
-    ): void {
+    protected addAttributeByPIDOrDef(
+        attribute: PID | DefaultAttributeDef,
+        value: AttrTypeWithCardinality<DefaultAttributeDef>,
+    ): this {
         this.addMap(new Map([[this.getPIDFromAttributOrPID(attribute), value]]))
+        return this
+    }
+
+    addAttribute(
+        attribute: PID,
+        value: AttrTypeWithCardinality<DefaultAttributeDef>,
+    ): this
+    addAttribute<Attr extends DefaultAttributeDef>(
+        attribute: Attr,
+        value: AttrTypeWithCardinality<Attr>,
+    ): this & Has<Attr["name"]>
+    addAttribute(
+        attribute: PID | DefaultAttributeDef,
+        value: AttrTypeWithCardinality<DefaultAttributeDef>,
+    ) {
+        this.addAttributeByPIDOrDef(attribute, value)
+        return this
     }
 
     addData(
         attribute: PID,
         value?: AttrTypeWithCardinality<DefaultAttributeDef>,
-    ): void
-    addData<Attr extends DefaultAttributeDef>(
-        attribute: Attr,
-        value?: AttrTypeWithCardinality<Attr>,
-    ): void
+    ): this & Has<typeof DataAttribute.name>
+    addData<A extends DefaultAttributeDef>(
+        attribute: A,
+        value?: AttrTypeWithCardinality<A>,
+    ): this & Has<typeof DataAttribute.name | A["name"]>
     addData(
         attribute: DefaultAttributeDef | PID,
         value?: AttrTypeWithCardinality<DefaultAttributeDef>,
@@ -95,53 +119,54 @@ export class DefaultFDORecord implements FDORecord {
             }
         } else {
             if (typeof attribute === "string") {
-                this.addAttribute(attribute, value)
+                this.addAttributeByPIDOrDef(attribute, value)
             } else {
-                this.addAttribute(attribute, value)
+                this.addAttributeByPIDOrDef(attribute, value)
             }
         }
 
-        this.addAttribute(
+        this.addAttributeByPIDOrDef(
             DataAttribute,
             this.getPIDFromAttributOrPID(attribute),
         )
+
+        return this as this & Has<typeof DataAttribute.name>
     }
 
-    addType(
-        attribute: PID,
-        value?: AttrTypeWithCardinality<DefaultAttributeDef>,
-    ): void
     addType<Attr extends DefaultAttributeDef>(
-        attribute: Attr,
+        attribute: Attr | PID,
         value?: AttrTypeWithCardinality<Attr>,
-    ): void
-    addType(
-        attribute: DefaultAttributeDef | PID,
-        value?: AttrTypeWithCardinality<DefaultAttributeDef>,
     ) {
-        if (!value) {
+        if (value === undefined) {
             if (!this.attributes.has(this.getPIDFromAttributOrPID(attribute))) {
                 throw new Error(
                     `Cannot declare ${typeof attribute === "string" ? "attribute" : attribute.name} (${this.getPIDFromAttributOrPID(attribute)}) as type attribute because it is not present on this record ${this.getDebugIdentifier()}`,
                 )
             }
         } else {
-            this.addAttribute(attribute, value)
+            this.addAttributeByPIDOrDef(attribute, value)
         }
 
-        this.addAttribute(
+        this.addAttributeByPIDOrDef(
             TypeAttribute,
             this.getPIDFromAttributOrPID(attribute),
         )
+
+        return this as this & Has<typeof TypeAttribute.name | Attr["name"]>
     }
 
-    addProfile<P extends ProfileDef<readonly DefaultAttributeDef[]>>(
-        profile: P,
-        attributes: P extends ProfileDef<infer Attrs>
-            ? Simplify<WithMarkers<AttrsToObj<Attrs>>>
-            : never,
-    ): void {
-        this.addAttribute(ProfileAttribute, profile.pid)
+    addProfile<
+        UsedProfile extends DefaultProfileDef,
+        DefinedAttributes extends WithMarkers<ProfileAttrObject<UsedProfile>>,
+    >(
+        profile: UsedProfile,
+        attributes: RestrictToProfileAttributes<
+            DefinedAttributes,
+            ProfileAttrObject<UsedProfile>
+        >,
+    ): this &
+        Has<ToString<keyof DefinedAttributes> | typeof ProfileAttribute.name> {
+        this.addAttributeByPIDOrDef(ProfileAttribute, profile.pid)
 
         const mapped = new Map<
             PID,
@@ -167,12 +192,15 @@ export class DefaultFDORecord implements FDORecord {
                 Array.isArray(value) &&
                 value.some((element) => isReference(element))
             ) {
-                const references = value.filter((element) =>
-                    isReference(element),
-                )
-                const primitives = value.filter(
-                    (element) => typeof element !== "object",
-                )
+                const references: ReferenceMarker[] = []
+                const primitives: AttributeType[] = []
+                for (const element of value) {
+                    if (isReference(element)) {
+                        references.push(element)
+                    } else {
+                        primitives.push(element)
+                    }
+                }
 
                 for (const reference of references) {
                     this.addReferenceDirect(attribute.pid, reference.ref)
@@ -185,14 +213,8 @@ export class DefaultFDORecord implements FDORecord {
                         value.some((element) => typeof element === "object")) ||
                     (typeof value === "object" && !Array.isArray(value))
                 ) {
-                    console.error(
-                        "Profile instance contains illegal value of type object. This might be an internal error.",
-                        attributes,
-                        attribute,
-                        value,
-                    )
                     throw new Error(
-                        `Profile instance contains illegal value of type object. This might be an internal error. ${this.getDebugIdentifier()}`,
+                        `addProfile contains illegal value of type object on attribute ${attributeName}. ${this.getDebugIdentifier()}`,
                     )
                 }
 
@@ -200,6 +222,10 @@ export class DefaultFDORecord implements FDORecord {
             }
         }
         this.addMap(mapped)
+        return this as this &
+            Has<
+                ToString<keyof DefinedAttributes> | typeof ProfileAttribute.name
+            >
     }
 
     protected addReferenceDirect(
@@ -216,9 +242,17 @@ export class DefaultFDORecord implements FDORecord {
     }
 
     addReference(
+        fromAttribute: PID,
+        toRecord: PID | LocalID | IdentifiableFDORecord,
+    ): this
+    addReference<A extends DefaultAttributeDef>(
+        fromAttribute: A,
+        toRecord: PID | LocalID | IdentifiableFDORecord,
+    ): this & Has<A["name"]>
+    addReference(
         fromAttribute: PID | AttributeDef<string, string, CardinalityType>,
         toRecord: PID | LocalID | IdentifiableFDORecord,
-    ): void {
+    ): this {
         const target =
             typeof toRecord === "object"
                 ? (toRecord.PID ??
@@ -235,14 +269,25 @@ export class DefaultFDORecord implements FDORecord {
             fromAttribute: this.getPIDFromAttributOrPID(fromAttribute),
             toRecord: target,
         })
-        this.addAttribute(fromAttribute, target)
+        this.addAttributeByPIDOrDef(fromAttribute, target)
+        return this
     }
 
+    addReferenceBidi(
+        fromAttribute: PID,
+        inverseAttribute: PID | AttributeDef<string, string, CardinalityType>,
+        toRecord: PID | LocalID | IdentifiableFDORecord,
+    ): this
+    addReferenceBidi<A extends DefaultAttributeDef>(
+        fromAttribute: A,
+        inverseAttribute: PID | AttributeDef<string, string, CardinalityType>,
+        toRecord: PID | LocalID | IdentifiableFDORecord,
+    ): this & Has<A["name"]>
     addReferenceBidi(
         fromAttribute: PID | AttributeDef<string, string, CardinalityType>,
         inverseAttribute: PID | AttributeDef<string, string, CardinalityType>,
         toRecord: PID | LocalID | IdentifiableFDORecord,
-    ): void {
+    ): this {
         const target =
             typeof toRecord === "object"
                 ? (toRecord.PID ??
@@ -260,13 +305,18 @@ export class DefaultFDORecord implements FDORecord {
             inverseAttribute: this.getPIDFromAttributOrPID(inverseAttribute),
             toRecord: target,
         })
-        this.addAttribute(fromAttribute, target)
+        this.addAttributeByPIDOrDef(fromAttribute, target)
+        return this
     }
 
-    get(attribute: PID): AttributeAnyType | undefined
+    get(attribute: PID): AttributeType | undefined
     get<A extends DefaultAttributeDef>(
         attribute: A,
-    ): AttrTypeWithCardinality<A> | undefined
+    ): A extends AttributeDef<infer Name, any, any>
+        ? Name extends keyof this["~attributes"]
+            ? AttrTypeWithCardinality<A>
+            : AttrTypeWithCardinality<A> | undefined
+        : never
     get(
         attribute: PID | DefaultAttributeDef,
     ): AttrTypeWithCardinality<DefaultAttributeDef> | undefined {
@@ -279,40 +329,71 @@ export class DefaultFDORecord implements FDORecord {
         return structuredClone(this.attributes)
     }
 
-    getType(): AttrTypeWithCardinality<typeof TypeAttribute> | undefined {
-        return this.get(TypeAttribute)
+    getType():
+        | AttrTypeWithCardinality<typeof TypeAttribute>
+        | ("FDO_type" extends keyof this["~attributes"] ? never : undefined) {
+        return this.get(TypeAttribute)!
     }
 
-    getData(): AttrTypeWithCardinality<typeof DataAttribute> | undefined {
-        return this.get(DataAttribute)
+    getData():
+        | AttrTypeWithCardinality<typeof DataAttribute>
+        | ("FDO_data" extends keyof this["~attributes"] ? never : undefined) {
+        return this.get(DataAttribute)!
     }
 
-    getProfile(): AttrTypeWithCardinality<typeof ProfileAttribute> | undefined {
-        return this.get(ProfileAttribute)
+    getProfile():
+        | AttrTypeWithCardinality<typeof ProfileAttribute>
+        | ("FDO_profile" extends keyof this["~attributes"]
+              ? never
+              : undefined) {
+        return this.get(ProfileAttribute)!
     }
 
     getReferences(): ReferenceDeclaration[] {
         return structuredClone(this.references)
     }
 
+    has(attribute: PID): boolean
+    has<A extends DefaultAttributeDef>(
+        attribute: A,
+    ): this is this &
+        Has<A extends AttributeDef<infer Name, any, any> ? Name : never>
     has(attribute: PID | DefaultAttributeDef): boolean {
         return this.attributes.has(this.getPIDFromAttributOrPID(attribute))
+    }
+
+    hasProfile(profile: PID): boolean
+    hasProfile<P extends DefaultProfileDef>(
+        profile: P,
+    ): this is this & Has<ExtractMandatoryAttrNames<P>>
+    hasProfile(profile: PID | DefaultProfileDef): boolean {
+        const profiles = this.get(ProfileAttribute)
+        if (profiles === undefined) {
+            return false
+        } else {
+            const match = toArray(profiles).find(
+                (p) =>
+                    p === (typeof profile === "string" ? profile : profile.pid),
+            )
+            return match !== undefined
+        }
     }
 
     set(
         attribute: PID,
         value: AttrTypeWithCardinality<DefaultAttributeDef>,
-    ): void
+    ): this
     set<A extends DefaultAttributeDef>(
         attribute: A,
         value: AttrTypeWithCardinality<A>,
-    ): void
+    ): this & Has<A["name"]>
     set(
         attribute: PID | DefaultAttributeDef,
         value: AttrTypeWithCardinality<DefaultAttributeDef>,
-    ): void {
+    ) {
         this.attributes.set(this.getPIDFromAttributOrPID(attribute), value)
         this.removeReferencesFrom(this.getPIDFromAttributOrPID(attribute))
+        return this
     }
 
     protected getPIDFromAttributOrPID(

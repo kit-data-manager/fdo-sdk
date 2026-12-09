@@ -1,3 +1,11 @@
+import type {
+    AttributeDef,
+    AttrsToObj,
+    DefaultAttributeDef,
+    DefaultProfileDef,
+    ProfileDef,
+} from "./interfaces/index.js"
+
 /**
  * The local ID is a locally unique (e.g. within the context of a specific mapping) identifier for one FDO record.
  * Care must be taken to ensure the local identifier is always unique and always the same for each
@@ -11,10 +19,14 @@ export type LocalID = `LOCAL/${string}`
  */
 export type PID = string
 
-export type KeepMarker = { mark: "keep" }
-export type SkipMarker = { mark: "skip" }
+export const SKIP_MARKER_SYMBOL = Symbol("Skip marker")
+export const KEEP_MARKER_SYMBOL = Symbol("Keep marker")
+export const REFERENCE_MARKER_SYMBOL = Symbol("Reference marker")
+
+export type KeepMarker = { mark: typeof KEEP_MARKER_SYMBOL }
+export type SkipMarker = { mark: typeof SKIP_MARKER_SYMBOL }
 export type ReferenceMarker = {
-    mark: "reference"
+    mark: typeof REFERENCE_MARKER_SYMBOL
     ref:
         | Omit<ReferenceDeclaration & { direction: "uni" }, "fromAttribute">
         | Omit<ReferenceDeclaration & { direction: "bidi" }, "fromAttribute">
@@ -31,7 +43,7 @@ type AddMarker<T> =
 /**
  * @internal
  */
-export type WithMarkers<P extends object> = {
+export type WithMarkers<P extends Record<string, unknown>> = {
     [key in keyof P]: AddMarker<P[key]>
 }
 
@@ -68,3 +80,59 @@ export type BidiReferenceDeclaration = {
  */
 export type ReferenceDeclaration =
     UniReferenceDeclaration | BidiReferenceDeclaration
+
+export type Simplify<T> = { [K in keyof T]: T[K] } & {}
+
+type FilterMandatoryAttributes<A extends DefaultAttributeDef> =
+    A extends DefaultAttributeDef
+        ? A["cardinality"] extends `0..${number | "*"}`
+            ? never
+            : A
+        : never
+
+export type ExtractMandatoryAttrNames<P extends DefaultProfileDef> =
+    P extends ProfileDef<readonly (infer Attr extends DefaultAttributeDef)[]>
+        ? FilterMandatoryAttributes<Attr>["name"]
+        : never
+
+export type Has<K extends string> = {
+    readonly "~attributes": { readonly [P in K]: true }
+}
+
+export type ToString<E> = E extends string ? E : never
+
+/**
+ * @internal
+ * Turns the attributes of a profile into an object in the form
+ * <key: attribute name>: <value: attribute value type with cardinality>.
+ * Root attributes (`FDO_type`, `FDO_data`, `FDO_profile`) are always
+ * included as optional keys: they are managed by their own dedicated
+ * methods, but may be provided here.
+ */
+export type ProfileAttrObject<P extends DefaultProfileDef> =
+    P extends ProfileDef<infer Attrs extends readonly DefaultAttributeDef[]>
+        ? Simplify<AttrsToObj<Attrs>>
+        : never
+
+/**
+ * @internal
+ * The keys of `Attributes` that are not defined by the profile.
+ */
+export type ExtraProfileAttrKeys<
+    Attributes extends object,
+    ProfileAttributes extends object,
+> = keyof Attributes extends string
+    ? Exclude<keyof Attributes, keyof ProfileAttributes>
+    : never
+
+/**
+ * @internal
+ * `Attributes` with every key that the profile does not define typed as
+ * `never`, so passing an unknown attribute name to a profile is a type error.
+ */
+export type RestrictToProfileAttributes<
+    Attributes extends object,
+    ProfileAttributes extends object,
+> = Attributes & {
+    [K in ExtraProfileAttrKeys<Attributes, ProfileAttributes>]: never
+}

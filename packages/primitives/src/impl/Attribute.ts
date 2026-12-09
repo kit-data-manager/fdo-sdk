@@ -1,5 +1,5 @@
 import type {
-    AttributeAnyType,
+    AttributeType,
     AttributeDef,
     AttributeDefAttrRef,
     AttributeDefCombination,
@@ -9,8 +9,8 @@ import type {
     AttributeDefVocabularyRef,
     AttrsToObj,
     CardinalityType,
-    Simplify,
 } from "../interfaces/index.js"
+import type { Simplify } from "../types.js"
 
 export const Attribute = {
     /**
@@ -96,10 +96,10 @@ export const Attribute = {
         Cardinality extends CardinalityType,
         AttributesInComb extends AttributeDef<
             string,
-            AttributeAnyType,
+            AttributeType,
             CardinalityType
         >[],
-        Type extends AttributeAnyType = Simplify<AttrsToObj<AttributesInComb>>,
+        Type extends AttributeType = Simplify<AttrsToObj<AttributesInComb>>,
     >(
         details: Simplify<
             Omit<
@@ -124,10 +124,10 @@ export const Attribute = {
         Cardinality extends CardinalityType,
         AttributesInUnion extends AttributeDef<
             string,
-            AttributeAnyType,
+            AttributeType,
             CardinalityType
         >[],
-        Type extends AttributeAnyType = AttributesInUnion[number]["~type"],
+        Type extends AttributeType = AttributesInUnion[number]["~type"],
     >(
         details: Simplify<
             Omit<
@@ -165,12 +165,16 @@ export const Attribute = {
      * @param newCardinality
      */
     makeRefined<
-        A extends AttributeDef<string, AttributeAnyType, CardinalityType>,
+        A extends AttributeDef<string, AttributeType, CardinalityType>,
         NewCardinality extends CardinalityType,
     >(
         attribute: A,
         newCardinality: NewCardinality,
-    ): AttributeDef<A["name"], A["~type"], NewCardinality> {
+    ): Omit<A, "cardinality"> &
+        Pick<
+            AttributeDef<A["name"], A["~type"], NewCardinality>,
+            "cardinality"
+        > {
         return {
             ...attribute,
             cardinality: newCardinality,
@@ -182,7 +186,7 @@ export const Attribute = {
  * Add the `~type` property to the given object on the type layer
  * @param obj
  */
-function withPhantomType<Type extends AttributeAnyType, Obj extends object>(
+function withPhantomType<Type extends AttributeType, Obj extends object>(
     obj: Obj,
 ): Obj & { "~type": Type } {
     return obj as Obj & { "~type": Type }

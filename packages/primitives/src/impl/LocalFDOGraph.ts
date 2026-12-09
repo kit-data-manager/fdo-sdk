@@ -1,5 +1,5 @@
 import type {
-    AttributeAnyType,
+    AttributeType,
     FDOGraph,
     FDOGraphAddRecordOptions,
     LocalFDORecord,
@@ -103,7 +103,7 @@ export class LocalFDOGraph implements FDOGraph<LocalFDORecord> {
             .join("\n")
     }
 
-    toJSON(): Record<string, Record<string, AttributeAnyType>>[] {
+    toJSON(): Record<string, Record<string, AttributeType>>[] {
         const entries = this.getRecords().map((record) => [
             `${record.localID} - ${record.PID || "unpublished"}`,
             record.toJSON(),

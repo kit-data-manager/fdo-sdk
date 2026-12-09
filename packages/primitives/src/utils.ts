@@ -34,6 +34,36 @@ export function isCompleteLocal(
     return isLocal(record) && isComplete(record)
 }
 
+export function assertIsLocal(
+    record: FDORecord,
+): asserts record is LocalFDORecord {
+    if (!isLocal(record))
+        throw new Error(
+            "assertIsLocal failed, the passed record is not a local record",
+            { cause: record },
+        )
+}
+
+export function assertIsComplete(
+    record: FDORecord,
+): asserts record is CompleteFDORecord {
+    if (!isComplete(record))
+        throw new Error(
+            "assertIsComplete failed, the passed record is not a complete record",
+            { cause: record },
+        )
+}
+
+export function assertIsCompleteLocal(
+    record: FDORecord,
+): asserts record is CompleteLocalFDORecord {
+    if (!isCompleteLocal(record))
+        throw new Error(
+            "assertIsCompleteLocal failed, the passed record is not a local or not a complete record",
+            { cause: record },
+        )
+}
+
 export function getRecordIdentifier(
     record: IdentifiableFDORecord,
 ): PID | LocalID {

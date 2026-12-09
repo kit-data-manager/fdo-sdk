@@ -1,6 +1,6 @@
 import type { FDORecord, ReadOnlyFDORecord } from "./FDORecord.js"
 import type { LocalID, PID } from "../types.js"
-import type { AttributeAnyType } from "./AttributeDef.js"
+import type { AttributeType } from "./AttributeDef.js"
 
 export type FDOGraphAddRecordOptions = Partial<{
     /**
@@ -68,7 +68,7 @@ export interface ReadOnlyFDOGraph<
      * Returns the contents of this graph in a plain format, to be used with
      * {@link JSON.stringify}
      */
-    toJSON(): Record<string, Record<string, AttributeAnyType>>[]
+    toJSON(): Record<string, Record<string, AttributeType>>[]
 
     /**
      * Returns the content of this graph as a string, mainly useful for

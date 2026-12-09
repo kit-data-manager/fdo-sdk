@@ -6,9 +6,9 @@ import { DefaultFDORecord } from "./DefaultFDORecord.js"
  * {@link FDORecord} implementation that can hold a local ID. The local ID
  * will be replaced by the publisher service with a PID.
  */
-export class DefaultLocalFDORecord
-    extends DefaultFDORecord
-    implements LocalFDORecord
+export class DefaultLocalFDORecord<EnsuredAttributes extends string = never>
+    extends DefaultFDORecord<EnsuredAttributes>
+    implements LocalFDORecord<EnsuredAttributes>
 {
     readonly localID: LocalID
 

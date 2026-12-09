@@ -1,13 +1,18 @@
-import type {
-    KeepMarker,
-    LocalID,
-    PID,
-    ReferenceMarker,
-    SkipMarker,
+import {
+    KEEP_MARKER_SYMBOL,
+    type KeepMarker,
+    type LocalID,
+    type PID,
+    REFERENCE_MARKER_SYMBOL,
+    type ReferenceMarker,
+    SKIP_MARKER_SYMBOL,
+    type SkipMarker,
 } from "../types.js"
-import type { IdentifiableFDORecord } from "../interfaces/index.js"
+import type {
+    DefaultAttributeDef,
+    IdentifiableFDORecord,
+} from "../interfaces/index.js"
 import { getRecordIdentifier } from "../utils.js"
-import type { DefaultAttributeDef } from "../interfaces/index.js"
 
 /**
  * To be used in {@link FDORecord.addProfile}. Marks a mandatory attribute as skipped, meaning it won't be added to the record.
@@ -15,7 +20,7 @@ import type { DefaultAttributeDef } from "../interfaces/index.js"
  * Use this marker to skip specifying mandatory profile attributes. This is dangerous! Prefer {@link keep} instead, if possible.
  */
 export function skip(): SkipMarker {
-    return { mark: "skip" }
+    return { mark: SKIP_MARKER_SYMBOL }
 }
 
 /**
@@ -26,7 +31,7 @@ export function skip(): SkipMarker {
  * @throws when the attribute is not present in the record yet
  */
 export function keep(): KeepMarker {
-    return { mark: "keep" }
+    return { mark: KEEP_MARKER_SYMBOL }
 }
 
 /**
@@ -37,7 +42,7 @@ export function reference(
     targetRecord: LocalID | PID | IdentifiableFDORecord,
 ): ReferenceMarker {
     return {
-        mark: "reference",
+        mark: REFERENCE_MARKER_SYMBOL,
         ref: {
             direction: "uni",
             toRecord:
@@ -58,7 +63,7 @@ export function referenceBidi(
     targetRecord: LocalID | PID | IdentifiableFDORecord,
 ): ReferenceMarker {
     return {
-        mark: "reference",
+        mark: REFERENCE_MARKER_SYMBOL,
         ref: {
             direction: "bidi",
             inverseAttribute:
@@ -81,7 +86,7 @@ export function isKeep(input: unknown): input is KeepMarker {
         input !== null &&
         typeof input === "object" &&
         "mark" in input &&
-        input.mark === "keep"
+        input.mark === KEEP_MARKER_SYMBOL
     )
 }
 
@@ -93,7 +98,7 @@ export function isSkip(input: unknown): input is SkipMarker {
         input !== null &&
         typeof input === "object" &&
         "mark" in input &&
-        input.mark === "skip"
+        input.mark === SKIP_MARKER_SYMBOL
     )
 }
 
@@ -105,6 +110,6 @@ export function isReference(input: unknown): input is ReferenceMarker {
         input !== null &&
         typeof input === "object" &&
         "mark" in input &&
-        input.mark === "reference"
+        input.mark === REFERENCE_MARKER_SYMBOL
     )
 }

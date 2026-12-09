@@ -122,8 +122,16 @@ describe("Attribute factories", () => {
 
 describe("Profile", () => {
     it("make keeps the passed definition unchanged", () => {
-        const profile = Profile.make({ pid: "profile/pid", attributes: [] })
-        expect(profile).toEqual({ pid: "profile/pid", attributes: [] })
+        const profile = Profile.make({
+            pid: "profile/pid",
+            attributes: [],
+            name: "Test profile",
+        })
+        expect(profile).toEqual({
+            pid: "profile/pid",
+            attributes: [],
+            name: "Test profile",
+        })
     })
 
     it("carries the attribute definitions it was created with", () => {

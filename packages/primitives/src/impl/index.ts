@@ -1,7 +1,7 @@
+export * from "./Attribute.js"
 export { DefaultLocalFDORecord } from "./DefaultLocalFDORecord.js"
 export { DefaultFDORecord } from "./DefaultFDORecord.js"
 export { LocalFDOGraph } from "./LocalFDOGraph.js"
 export { PublishedFDOGraph } from "./PublishedFDOGraph.js"
 export * from "./markers.js"
-export * from "./Attribute.js"
 export * from "./Profile.js"
