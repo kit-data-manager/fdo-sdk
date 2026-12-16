@@ -3,4 +3,6 @@ packages:
 allowBuilds:
   esbuild: true
   nx: true
-  unrs-resolver: false
+permissions:
+  tsdown:
+    skills: true
