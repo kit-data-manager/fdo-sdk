@@ -35,7 +35,7 @@ high-level record representing the mapping.
 ## Example
 
 ```ts
-import { ContinuousMappingContext, LocalTestingBackend } from "@fdo-sdk/mapping"
+import {DefaultMappingContext, LocalTestingBackend} from "@fdo-sdk/mapping"
 import { skip } from "@fdo-sdk/primitives"
 import { SIMPLE_PROFILES } from "@fdo-sdk/simple-types"
 
@@ -57,7 +57,7 @@ type Source = {
 const backend = new LocalTestingBackend()
 const mappingPID = "TEST/climate-software"
 
-function applyMapping(context: ContinuousMappingContext, source: Source) {
+function applyMapping(context: DefaultMappingContext, source: Source) {
     context
         .newRecord(source.software.localID)
         .addProfile(SIMPLE_PROFILES.SOFTWARE, {
@@ -79,12 +79,15 @@ function applyMapping(context: ContinuousMappingContext, source: Source) {
 }
 
 async function publish(source: Source) {
-    const context = new ContinuousMappingContext(mappingPID)
-
+    let context: DefaultMappingContext
     try {
-        await context.resolveRemoteGraph(backend)
+        context = await DefaultMappingContext.fromRemoteGraph(
+            mappingPID,
+            backend,
+        )
     } catch {
         // First run: nothing has been published for this mapping yet.
+        context = DefaultMappingContext.mint(mappingPID)
     }
 
     applyMapping(context, source)
@@ -98,17 +101,17 @@ create, update or delete against what was previously published.
 
 ## Mapping context
 
-`ContinuousMappingContext` is the default `MappingContext`:
+`DefaultMappingContext` is the default `MappingContext`:
 
-| Member                   | Purpose                                                     |
-| ------------------------ | ----------------------------------------------------------- |
-| `mappingPID`             | Identifies the mapping and its high-level record            |
-| `newRecord(localID)`     | Creates a record in the fresh local graph                   |
-| `localGraph`             | The graph of records that should be published               |
-| `remoteGraph`            | The records published by earlier runs                       |
-| `hasResolvedRemoteGraph` | Whether the remote graph has been loaded                    |
-| `resolveRemoteGraph(a)`  | Loads the remote graph through a `ContinuousResolveAdapter` |
-| `build()`                | Builds back-references and returns a `MappingResult`        |
+| Member                                       | Purpose                                                                  |
+|----------------------------------------------|--------------------------------------------------------------------------|
+| `mappingPID`                                 | Identifies the mapping and its high-level record                         |
+| `newRecord(localID)`                         | Creates a record in the fresh local graph                                |
+| `localGraph`                                 | The graph of records that should be published                            |
+| `remoteGraph`                                | The records published by earlier runs                                    |
+| `build()`                                    | Builds back-references and returns a `MappingResult`                     |
+| `DefaultMappingContext.mint(mappingPID)`     | Creates a context with an empty remote graph, for a fresh mapping        |
+| `DefaultMappingContext.fromRemoteGraph(p,a)` | Creates a context from the records a `ContinuousResolveAdapter` resolves |
 
 `build()` can only be called once per context. Create a new context for the
 next run.

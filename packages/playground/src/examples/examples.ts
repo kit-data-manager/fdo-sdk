@@ -32,34 +32,35 @@ const graph = new LocalFDOGraph()
 // A software repository with the simple software profile. Every value is
 // stored under the attribute PID the profile maps the readable name to;
 // skip() leaves an attribute out even though the profile declares it.
-const software = graph.newRecord("LOCAL/software/climate-tools")
-software.addProfile(SIMPLE_PROFILES.SOFTWARE, {
-    softwareRepositoryType: "git",
-    softwareLocation: "https://github.com/example/climate-tools",
-    softwareLicense: "MIT",
-    readmeLocation: skip(),
-})
+const software = graph
+    .newRecord("LOCAL/software/climate-tools")
+    .addProfile(SIMPLE_PROFILES.SOFTWARE, {
+        softwareRepositoryType: "git",
+        softwareLocation: "https://github.com/example/climate-tools",
+        softwareLicense: "MIT",
+        readmeLocation: skip(),
+    })
 
 // A data object of the software, with the data object profile. keep()
 // keeps a value that was set on the record before the profile was applied.
-const measurements = graph.newRecord(
-    "LOCAL/data-object/measurements",
-)
-measurements.set(SIMPLE_ATTRIBUTES.DATA_OBJECT_LICENSE, "CC-BY-4.0")
-measurements.addProfile(SIMPLE_PROFILES.DATA_OBJECT, {
-    dataObjectLocation: "https://example.org/data/measurements.nc",
-    dataObjectLicense: keep(),
-    mimeType: "application/netcdf",
-    createdWithSoftware: reference(software)
-})
+const measurements = graph
+    .newRecord("LOCAL/data-object/measurements")
+    .set(SIMPLE_ATTRIBUTES.DATA_OBJECT_LICENSE, "CC-BY-4.0")
+    .addProfile(SIMPLE_PROFILES.DATA_OBJECT, {
+        dataObjectLocation: "https://example.org/data/measurements.nc",
+        dataObjectLicense: keep(),
+        mimeType: "application/netcdf",
+        createdWithSoftware: reference(software),
+    })
 
-const analysis = graph.newRecord("LOCAL/data-object/analysis")
-analysis.addProfile(SIMPLE_PROFILES.DATA_OBJECT, {
-    dataObjectLocation: "https://example.org/data/analysis.csv",
-    dataObjectLicense: "CC-BY-4.0",
-    mimeType: "text/csv",
-    createdWithSoftware: reference(software)
-})
+const analysis = graph
+    .newRecord("LOCAL/data-object/analysis")
+    .addProfile(SIMPLE_PROFILES.DATA_OBJECT, {
+        dataObjectLocation: "https://example.org/data/analysis.csv",
+        dataObjectLicense: "CC-BY-4.0",
+        mimeType: "text/csv",
+        createdWithSoftware: reference(software),
+    })
 
 // Records do not need a profile: the two creators of the publication are
 // plain records that only serve as reference targets for now.
@@ -69,33 +70,32 @@ const grace = graph.newRecord("LOCAL/person/grace")
 // A publication describing the data objects. Profile values can be
 // reference markers as well: publicationCreator links to the creator
 // records, and build() writes the back-references on them.
-const publication = graph.newRecord(
-    "LOCAL/publication/climate-index",
-)
-publication.addProfile(SIMPLE_PROFILES.PUBLICATION, {
-    doi: "10.1234/climate-index-2026",
-    publicationTitle: "Climate Index 2026",
-    publicationCreator: [
-        referenceBidi(
-            SIMPLE_ATTRIBUTES.PUBLICATION_CREATOR,
-            ada,
-        ),
-        referenceBidi(
-            SIMPLE_ATTRIBUTES.PUBLICATION_CREATOR,
-            grace,
-        ),
-    ],
-    hasPart: [
-        referenceBidi(
-            SIMPLE_ATTRIBUTES.IS_PART_OF, 
-            measurements
-        ), 
-        referenceBidi(
-            SIMPLE_ATTRIBUTES.IS_PART_OF, 
-            analysis
-        )
-    ]
-})
+const publication = graph
+    .newRecord("LOCAL/publication/climate-index")
+    .addProfile(SIMPLE_PROFILES.PUBLICATION, {
+        doi: "10.1234/climate-index-2026",
+        publicationTitle: "Climate Index 2026",
+        publicationCreator: [
+            referenceBidi(
+                SIMPLE_ATTRIBUTES.PUBLICATION_CREATOR,
+                ada,
+            ),
+            referenceBidi(
+                SIMPLE_ATTRIBUTES.PUBLICATION_CREATOR,
+                grace,
+            ),
+        ],
+        hasPart: [
+            referenceBidi(
+                SIMPLE_ATTRIBUTES.IS_PART_OF,
+                measurements,
+            ),
+            referenceBidi(
+                SIMPLE_ATTRIBUTES.IS_PART_OF,
+                analysis,
+            ),
+        ],
+    })
 
 // Publishing assigns a PID to every record and fixes the references up to
 // PIDs. The published graph on the right is updated as soon as the store
@@ -117,7 +117,7 @@ await backend.publishGraph(graph)
 // store.
 import { skip } from "@fdo-sdk/primitives"
 import { SIMPLE_PROFILES } from "@fdo-sdk/simple-types"
-import { ContinuousMappingContext } from "@fdo-sdk/mapping"
+import { DefaultMappingContext } from "@fdo-sdk/mapping"
 import { PlaygroundBackend } from "@fdo-sdk/playground"
 
 const backend = PlaygroundBackend.getInstance()
@@ -126,20 +126,23 @@ const mappingPID = "TEST/mapping-climate-software"
 // The mapping is a pure function of the source data and the context, so it
 // can be run as often as needed - every run fills a fresh local graph.
 function mapping(context, source) {
-    const software = context.newRecord(source.software.localID)
-    software.addProfile(SIMPLE_PROFILES.SOFTWARE, {
-        softwareRepositoryType: source.software.repositoryType,
-        softwareLocation: source.software.location,
-        softwareLicense: source.software.license,
-        readmeLocation: skip(),
-    })
-    for (const file of source.dataObjects) {
-        const record = context.newRecord(file.localID)
-        record.addProfile(SIMPLE_PROFILES.DATA_OBJECT, {
-            dataObjectLocation: file.location,
-            dataObjectLicense: file.license,
-            mimeType: file.mimeType,
+    context
+        .newRecord(source.software.localID)
+        .addProfile(SIMPLE_PROFILES.SOFTWARE, {
+            softwareRepositoryType: source.software.repositoryType,
+            softwareLocation: source.software.location,
+            softwareLicense: source.software.license,
+            readmeLocation: skip(),
         })
+        .add("example/timeModified", new Date())
+    for (const file of source.dataObjects) {
+        context
+            .newRecord(file.localID)
+            .addProfile(SIMPLE_PROFILES.DATA_OBJECT, {
+                dataObjectLocation: file.location,
+                dataObjectLicense: file.license,
+                mimeType: file.mimeType,
+            })
     }
 }
 
@@ -165,24 +168,30 @@ const initialData = {
     dataObjects: [measurementsSource, analysisSource],
 }
 
-// Run 1: publish the initial mapping. The remote graph is resolved into
-// the context first, so a mapping that was published in an earlier run is
-// updated instead of created again. On the very first run the mapping has
-// nothing published yet, so resolving fails and every record is created.
-const firstContext = new ContinuousMappingContext(mappingPID)
+// Run 1: publish the initial mapping. If an earlier run already published
+// this mapping, fromRemoteGraph loads its remote graph into the context so
+// the mapping is updated instead of created again. On the very first run
+// the mapping has nothing published yet, so resolving fails and we mint a
+// fresh context.
+let firstContext
 try {
-    await firstContext.resolveRemoteGraph(backend)
+    firstContext = await DefaultMappingContext.fromRemoteGraph(
+        mappingPID,
+        backend,
+    )
 } catch {
     // The mapping has not been published yet.
+    firstContext = DefaultMappingContext.mint(mappingPID)
 }
 mapping(firstContext, initialData)
 const firstResult = firstContext.build()
 await backend.publishContinuous(firstResult)
 
 // Run 2: changed source data - the software was relicensed and one data
-// object was replaced by a new version. The remote graph is resolved into
-// a fresh context, so build() produces create/update/delete diffs. PIDs
-// stay stable for records that are still part of the mapping.
+// object was replaced by a new version. The remote graph of the mapping
+// that was published in run 1 is loaded into a fresh context, so build()
+// produces create/update/delete diffs. PIDs stay stable for records that
+// are still part of the mapping.
 const updatedData = {
     software: { ...initialData.software, license: "Apache-2.0" },
     dataObjects: [
@@ -196,8 +205,10 @@ const updatedData = {
     ],
 }
 
-const updateContext = new ContinuousMappingContext(mappingPID)
-await updateContext.resolveRemoteGraph(backend)
+const updateContext = await DefaultMappingContext.fromRemoteGraph(
+    mappingPID,
+    backend,
+)
 mapping(updateContext, updatedData)
 const updateResult = updateContext.build()
 await backend.publishContinuous(updateResult)
@@ -219,31 +230,35 @@ const backend = PlaygroundBackend.getInstance()
 
 const graph = new LocalFDOGraph()
 
-const paper = graph.newRecord("LOCAL/publication/fdos-in-practice")
-paper.set(SIMPLE_ATTRIBUTES.PUBLICATION_TITLE, "FDOs in practice")
+const paper = graph
+    .newRecord("LOCAL/publication/fdos-in-practice")
+    .set(SIMPLE_ATTRIBUTES.PUBLICATION_TITLE, "FDOs in practice")
 
-const dataset = graph.newRecord("LOCAL/data-object/reproducibility")
-dataset.set(
-    SIMPLE_ATTRIBUTES.DATA_OBJECT_LOCATION,
-    "https://example.org/data/reproducibility.nc",
-)
-dataset.set(SIMPLE_ATTRIBUTES.MIME_TYPE, "application/netcdf")
+const dataset = graph
+    .newRecord("LOCAL/data-object/reproducibility")
+    .set(
+        SIMPLE_ATTRIBUTES.DATA_OBJECT_LOCATION,
+        "https://example.org/data/reproducibility.nc",
+    )
+    .set(SIMPLE_ATTRIBUTES.MIME_TYPE, "application/netcdf")
 
-const author = graph.newRecord("LOCAL/person/jane-doe")
-author.set(SIMPLE_ATTRIBUTES.OWNER, "Helmholtz-Zentrum Hereon")
-author.set(SIMPLE_ATTRIBUTES.PUBLICATION_CREATOR, "Jane Doe")
+const author = graph
+    .newRecord("LOCAL/person/jane-doe")
+    .set(SIMPLE_ATTRIBUTES.OWNER, "Helmholtz-Zentrum Hereon")
+    .set(SIMPLE_ATTRIBUTES.PUBLICATION_CREATOR, "Jane Doe")
 
 // Unidirectional reference: the paper links to its creator record under
 // the PUBLICATION_CREATOR attribute ...
-paper.addReference(SIMPLE_ATTRIBUTES.PUBLICATION_CREATOR, author)
-// ... and a bidirectional one under the DOI attribute: the paper links to
-// the dataset it describes, and build() writes the back-reference on the
-// dataset so it links back to the paper.
-paper.addReferenceBidi(
-    SIMPLE_ATTRIBUTES.DOI,
-    SIMPLE_ATTRIBUTES.DOI,
-    dataset, 
-)
+paper
+    .addReference(SIMPLE_ATTRIBUTES.PUBLICATION_CREATOR, author)
+    // ... and a bidirectional one under the DOI attribute: the paper links to
+    // the dataset it describes, and build() writes the back-reference on the
+    // dataset so it links back to the paper.
+    .addReferenceBidi(
+        SIMPLE_ATTRIBUTES.DOI,
+        SIMPLE_ATTRIBUTES.DOI,
+        dataset,
+    )
 
 await backend.publishGraph(graph)
 `,

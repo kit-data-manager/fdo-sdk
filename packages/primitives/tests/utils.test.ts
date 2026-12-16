@@ -1,4 +1,4 @@
-import { describe, it, expect, expectTypeOf } from "vitest"
+import { describe, expect, expectTypeOf, it } from "vitest"
 import {
     assertIsComplete,
     assertIsCompleteLocal,
@@ -19,14 +19,14 @@ import {
 } from "../src/index.js"
 
 function completeRecord(pid: string = "rec/pid"): FDORecord {
-    return new DefaultFDORecord(pid)
+    return DefaultFDORecord.create(pid)
         .addType("some/type", "test")
         .addData("some/data", "test")
         .set(ProfileAttribute, "test")
 }
 
 function completeLocalRecord(): FDORecord {
-    return new DefaultLocalFDORecord("LOCAL/1", "rec/pid")
+    return DefaultLocalFDORecord.createLocal("LOCAL/1", "rec/pid")
         .addType("some/type", "test")
         .addData("some/data", "test")
         .set(ProfileAttribute, "test")
@@ -55,19 +55,19 @@ describe("toArray", () => {
 
 describe("isLocalRecord", () => {
     it("returns true if the record has a local ID", () => {
-        const r: FDORecord = new DefaultLocalFDORecord("LOCAL/id")
+        const r: FDORecord = DefaultLocalFDORecord.createLocal("LOCAL/id")
 
         expect(isLocal(r)).toBeTruthy()
     })
 
     it("returns false if the record has no local ID", () => {
-        const r: FDORecord = new DefaultFDORecord("LOCAL/id")
+        const r: FDORecord = DefaultFDORecord.create("LOCAL/id")
 
         expect(isLocal(r)).toBeFalsy()
     })
 
     it("correctly narrows the type", () => {
-        const r: FDORecord = new DefaultLocalFDORecord("LOCAL/id")
+        const r: FDORecord = DefaultLocalFDORecord.createLocal("LOCAL/id")
         expectTypeOf(r).toEqualTypeOf<FDORecord>()
         expectTypeOf(r).not.toEqualTypeOf<LocalFDORecord>()
 
@@ -86,13 +86,13 @@ describe("isComplete", () => {
     })
 
     it("returns false for a record without a PID", () => {
-        const r: FDORecord = new DefaultFDORecord()
+        const r: FDORecord = DefaultFDORecord.create()
 
         expect(isComplete(r)).toBeFalsy()
     })
 
     it("returns false when the type attribute is missing", () => {
-        const r: FDORecord = new DefaultFDORecord("rec/pid")
+        const r: FDORecord = DefaultFDORecord.create("rec/pid")
             .addData("some/data", "test")
             .set(ProfileAttribute, "test")
 
@@ -100,7 +100,7 @@ describe("isComplete", () => {
     })
 
     it("returns false when the data attribute is missing", () => {
-        const r: FDORecord = new DefaultFDORecord("rec/pid")
+        const r: FDORecord = DefaultFDORecord.create("rec/pid")
             .addType("some/type", "test")
             .set(ProfileAttribute, "test")
 
@@ -108,7 +108,7 @@ describe("isComplete", () => {
     })
 
     it("returns false when the profile attribute is missing", () => {
-        const r: FDORecord = new DefaultFDORecord("rec/pid")
+        const r: FDORecord = DefaultFDORecord.create("rec/pid")
             .addType("some/type", "test")
             .addData("some/data", "test")
 
@@ -116,7 +116,7 @@ describe("isComplete", () => {
     })
 
     it("returns false for a local record without a PID", () => {
-        const r: FDORecord = new DefaultLocalFDORecord("LOCAL/1")
+        const r: FDORecord = DefaultLocalFDORecord.createLocal("LOCAL/1")
 
         expect(isComplete(r)).toBeFalsy()
     })
@@ -141,7 +141,7 @@ describe("isCompleteLocal", () => {
     })
 
     it("returns false for a local record without a PID", () => {
-        const r: FDORecord = new DefaultLocalFDORecord("LOCAL/1")
+        const r: FDORecord = DefaultLocalFDORecord.createLocal("LOCAL/1")
 
         expect(isCompleteLocal(r)).toBeFalsy()
     })
@@ -164,19 +164,19 @@ describe("isCompleteLocal", () => {
 
 describe("assertIsLocal", () => {
     it("does not throw for a local record", () => {
-        const r: FDORecord = new DefaultLocalFDORecord("LOCAL/1")
+        const r: FDORecord = DefaultLocalFDORecord.createLocal("LOCAL/1")
 
         expect(() => assertIsLocal(r)).not.toThrow()
     })
 
     it("throws for a record without a local ID", () => {
-        const r: FDORecord = new DefaultFDORecord("rec/pid")
+        const r: FDORecord = DefaultFDORecord.create("rec/pid")
 
         expect(() => assertIsLocal(r)).toThrow(/assertIsLocal failed/)
     })
 
     it("passes the record as the error cause", () => {
-        const r: FDORecord = new DefaultFDORecord("rec/pid")
+        const r: FDORecord = DefaultFDORecord.create("rec/pid")
 
         let caught: unknown
         try {
@@ -189,7 +189,7 @@ describe("assertIsLocal", () => {
     })
 
     it("narrows the type after a successful assertion", () => {
-        let r: FDORecord = new DefaultLocalFDORecord("LOCAL/1")
+        let r: FDORecord = DefaultLocalFDORecord.createLocal("LOCAL/1")
 
         assertIsLocal(r)
 
@@ -205,13 +205,13 @@ describe("assertIsComplete", () => {
     })
 
     it("throws for a record without a PID", () => {
-        const r: FDORecord = new DefaultFDORecord()
+        const r: FDORecord = DefaultFDORecord.create()
 
         expect(() => assertIsComplete(r)).toThrow(/assertIsComplete failed/)
     })
 
     it("throws for a record missing mandatory attributes", () => {
-        const r: FDORecord = new DefaultFDORecord("rec/pid").addType(
+        const r: FDORecord = DefaultFDORecord.create("rec/pid").addType(
             "some/type",
             "test",
         )
@@ -220,7 +220,7 @@ describe("assertIsComplete", () => {
     })
 
     it("passes the record as the error cause", () => {
-        const r: FDORecord = new DefaultFDORecord()
+        const r: FDORecord = DefaultFDORecord.create()
 
         let caught: unknown
         try {
@@ -257,7 +257,7 @@ describe("assertIsCompleteLocal", () => {
     })
 
     it("throws for a local but incomplete record", () => {
-        const r: FDORecord = new DefaultLocalFDORecord("LOCAL/1")
+        const r: FDORecord = DefaultLocalFDORecord.createLocal("LOCAL/1")
 
         expect(() => assertIsCompleteLocal(r)).toThrow(
             /assertIsCompleteLocal failed/,
@@ -265,7 +265,7 @@ describe("assertIsCompleteLocal", () => {
     })
 
     it("passes the record as the error cause", () => {
-        const r: FDORecord = new DefaultLocalFDORecord("LOCAL/1")
+        const r: FDORecord = DefaultLocalFDORecord.createLocal("LOCAL/1")
 
         let caught: unknown
         try {
@@ -302,19 +302,20 @@ describe("getRecordIdentifier", () => {
     })
 
     it("returns the local ID when the record has no PID", () => {
-        const r: IdentifiableFDORecord = new DefaultLocalFDORecord("LOCAL/1")
+        const r: IdentifiableFDORecord =
+            DefaultLocalFDORecord.createLocal("LOCAL/1")
 
         expect(getRecordIdentifier(r)).toBe("LOCAL/1")
     })
 
     it("throws when the record has neither a PID nor a local ID", () => {
-        const r = new DefaultFDORecord() as unknown as IdentifiableFDORecord
+        const r = DefaultFDORecord.create() as unknown as IdentifiableFDORecord
 
         expect(() => getRecordIdentifier(r)).toThrow(/no identifier/)
     })
 
     it("passes the record as the error cause", () => {
-        const r = new DefaultFDORecord() as unknown as IdentifiableFDORecord
+        const r = DefaultFDORecord.create() as unknown as IdentifiableFDORecord
 
         let caught: unknown
         try {

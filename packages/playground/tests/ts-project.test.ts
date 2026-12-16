@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, readdirSync, statSync } from "node:fs"
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs"
 import { createRequire } from "node:module"
 import { dirname, join, relative } from "node:path"
 import { fileURLToPath } from "node:url"
@@ -75,7 +75,7 @@ describe("createProject completions", () => {
         const project = makeProject()
         const names = completeNames(
             project,
-            'import { DefaultLocalFDORecord } from "@fdo-sdk/primitives"\nconst record = new DefaultLocalFDORecord("LOCAL/1")\nrecord.',
+            'import { DefaultLocalFDORecord } from "@fdo-sdk/primitives"\nconst record = DefaultLocalFDORecord.createLocal("LOCAL/1")\nrecord.',
         )
 
         expect(names).toContain("addProfile")
@@ -92,7 +92,7 @@ describe("createProject completions", () => {
         )
 
         expect(names).toContain("build")
-        expect(names).toContain("addRecord")
+        expect(names).toContain("add")
         expect(names).not.toContain("addProfile")
     })
 
@@ -125,7 +125,7 @@ describe("createProject completions", () => {
     it("infers the mapping context parameter through the JSDoc hint", () => {
         const project = makeProject()
         const code = [
-            'import { ContinuousMappingContext } from "@fdo-sdk/mapping"',
+            'import { DefaultMappingContext } from "@fdo-sdk/mapping"',
             "function mapping(context, source) {",
             "    context.",
             "}",
@@ -136,7 +136,8 @@ describe("createProject completions", () => {
             .map((entry) => entry.name)
 
         expect(names).toContain("newRecord")
-        expect(names).toContain("resolveRemoteGraph")
+        expect(names).toContain("build")
+        expect(names).not.toContain("resolveRemoteGraph")
     })
 
     it("completes PlaygroundBackend static members", () => {
@@ -178,7 +179,7 @@ describe("createProject completions", () => {
             ].join("\n"),
         )
 
-        expect(names).toContain("getRecords")
+        expect(names).toContain("asArray")
         expect(names).not.toContain("addProfile")
     })
 
@@ -186,10 +187,10 @@ describe("createProject completions", () => {
         const project = makeProject()
         const names = completeNames(
             project,
-            'import { LocalFDOGraph } from "@fdo-sdk/primitives"\nconst graph = new LocalFDOGraph()\ngraph.addRec',
+            'import { LocalFDOGraph } from "@fdo-sdk/primitives"\nconst graph = new LocalFDOGraph()\ngraph.add',
         )
 
-        expect(names).toContain("addRecord")
+        expect(names).toContain("add")
         expect(names).not.toContain("build")
     })
 
@@ -198,10 +199,10 @@ describe("createProject completions", () => {
         const code =
             'import { LocalFDOGraph } from "@fdo-sdk/primitives"\nconst graph = new LocalFDOGraph()\ngraph.'
         project.update(code)
-        const details = project.details("addRecord", code.length)
+        const details = project.details("add", code.length)
 
         expect(details).not.toBeNull()
-        expect(details!.detail).toContain("addRecord")
+        expect(details!.detail).toContain("add")
     })
 
     it("reports type information on hover", () => {
@@ -209,7 +210,7 @@ describe("createProject completions", () => {
         const code = [
             'import { LocalFDOGraph } from "@fdo-sdk/primitives"',
             "const graph = new LocalFDOGraph()",
-            "graph.addRecord",
+            "graph.add",
         ].join("\n")
         project.update(code)
 
@@ -217,9 +218,9 @@ describe("createProject completions", () => {
         expect(variable).not.toBeNull()
         expect(variable!.detail).toContain("LocalFDOGraph")
 
-        const method = project.hover(code.lastIndexOf("addRecord") + 2)
+        const method = project.hover(code.lastIndexOf("add") + 2)
         expect(method).not.toBeNull()
-        expect(method!.detail).toContain("addRecord")
+        expect(method!.detail).toContain("add")
     })
 
     it("returns no hover information outside an expression", () => {
@@ -255,7 +256,7 @@ describe("createProject diagnostics", () => {
     it("warns about a non-existent member", () => {
         const project = makeProject()
         project.update(
-            'import { DefaultLocalFDORecord } from "@fdo-sdk/primitives"\nconst record = new DefaultLocalFDORecord("LOCAL/1")\nrecord.build()',
+            'import { DefaultLocalFDORecord } from "@fdo-sdk/primitives"\nconst record = DefaultLocalFDORecord.createLocal("LOCAL/1")\nrecord.build()',
         )
         const diagnostics = project.diagnostics()
 
@@ -282,7 +283,7 @@ describe("createProject diagnostics", () => {
     it("does not report unused variables", () => {
         const project = makeProject()
         project.update(
-            'import { DefaultLocalFDORecord } from "@fdo-sdk/primitives"\nconst unused = new DefaultLocalFDORecord("LOCAL/1")',
+            'import { DefaultLocalFDORecord } from "@fdo-sdk/primitives"\nconst unused = DefaultLocalFDORecord.createLocal("LOCAL/1")',
         )
 
         expect(project.diagnostics()).toEqual([])
@@ -293,17 +294,17 @@ describe("createProject diagnostics", () => {
         project.update(
             [
                 'import { DefaultLocalFDORecord, LocalFDOGraph } from "@fdo-sdk/primitives"',
-                'import { ContinuousMappingContext } from "@fdo-sdk/mapping"',
+                'import { DefaultMappingContext } from "@fdo-sdk/mapping"',
                 'import { PlaygroundBackend } from "@fdo-sdk/playground"',
                 "",
                 "PlaygroundBackend.resetStore()",
                 "const backend = PlaygroundBackend.getInstance()",
-                'const context = new ContinuousMappingContext("TEST/mapping")',
+                'const context = DefaultMappingContext.mint("TEST/mapping")',
                 'const record = context.newRecord("LOCAL/1")',
                 'record.set("attr/name", "x")',
-                'const local = new DefaultLocalFDORecord("LOCAL/2")',
+                'const local = DefaultLocalFDORecord.createLocal("LOCAL/2")',
                 "const graph = new LocalFDOGraph()",
-                "graph.addRecord(local)",
+                "graph.add(local)",
                 "graph.build()",
                 "console.log(graph.toJSON())",
                 "await backend.publishGraph(graph)",

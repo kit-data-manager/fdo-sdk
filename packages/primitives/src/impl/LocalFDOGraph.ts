@@ -15,10 +15,7 @@ export class LocalFDOGraph implements FDOGraph<LocalFDORecord> {
     private pids = new Map<PID, LocalID>()
     private hasBeenBuilt = false
 
-    addRecord(
-        record: LocalFDORecord,
-        options?: FDOGraphAddRecordOptions,
-    ): void {
+    add(record: LocalFDORecord, options?: FDOGraphAddRecordOptions): void {
         const existing = this.recordsByLocalID.get(record.localID)
         if (existing && (!options || !options.overwrite)) {
             throw new Error(
@@ -40,12 +37,12 @@ export class LocalFDOGraph implements FDOGraph<LocalFDORecord> {
         localID: LocalID,
         options?: FDOGraphAddRecordOptions,
     ): LocalFDORecord {
-        const record = new DefaultLocalFDORecord(localID)
-        this.addRecord(record, options)
+        const record = DefaultLocalFDORecord.createLocal(localID)
+        this.add(record, options)
         return record
     }
 
-    findRecord(
+    find(
         predicate: (r: LocalFDORecord) => boolean,
     ): LocalFDORecord | undefined {
         for (const record of this.recordsByLocalID.values()) {
@@ -54,18 +51,18 @@ export class LocalFDOGraph implements FDOGraph<LocalFDORecord> {
         return undefined
     }
 
-    getRecord(id: PID | LocalID): LocalFDORecord | undefined {
+    get(id: PID | LocalID): LocalFDORecord | undefined {
         const pidOwner = this.pids.get(id)
         if (pidOwner) return this.recordsByLocalID.get(pidOwner)
         return this.recordsByLocalID.get(id as LocalID)
     }
 
-    getRecords(): LocalFDORecord[] {
+    asArray(): LocalFDORecord[] {
         return [...this.recordsByLocalID.values()]
     }
 
-    removeRecord(id: PID | LocalID): void {
-        const record = this.getRecord(id)
+    remove(id: PID | LocalID): void {
+        const record = this.get(id)
         if (!record) return
         this.recordsByLocalID.delete(record.localID)
         if (record.PID) this.pids.delete(record.PID)
@@ -83,13 +80,13 @@ export class LocalFDOGraph implements FDOGraph<LocalFDORecord> {
             for (const reference of record.getReferences()) {
                 if (reference.direction === "uni") continue
 
-                const target = this.getRecord(reference.toRecord)
+                const target = this.get(reference.toRecord)
                 if (!target)
                     throw new Error(
                         `could not create bidirectional reference to record ${reference.toRecord} because it was not found in the local graph`,
                     )
 
-                target.addAttribute(
+                target.add(
                     reference.inverseAttribute,
                     record.PID ?? record.localID,
                 )
@@ -98,13 +95,13 @@ export class LocalFDOGraph implements FDOGraph<LocalFDORecord> {
     }
 
     toString(): string {
-        return this.getRecords()
+        return this.asArray()
             .map((record) => record.toString())
             .join("\n")
     }
 
     toJSON(): Record<string, Record<string, AttributeType>>[] {
-        const entries = this.getRecords().map((record) => [
+        const entries = this.asArray().map((record) => [
             `${record.localID} - ${record.PID || "unpublished"}`,
             record.toJSON(),
         ])

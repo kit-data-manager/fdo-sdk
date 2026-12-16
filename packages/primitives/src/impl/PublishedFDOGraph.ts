@@ -1,5 +1,8 @@
-import type { AttributeType, ReadOnlyFDOGraph } from "../interfaces/index.js"
-import type { CompleteFDORecord } from "../interfaces/index.js"
+import type {
+    AttributeType,
+    CompleteFDORecord,
+    ReadOnlyFDOGraph,
+} from "../interfaces/index.js"
 import type { LocalID, PID } from "../types.js"
 
 /**
@@ -23,23 +26,23 @@ export class PublishedFDOGraph<
         }
     }
 
-    getRecords(): RecordType[] {
+    asArray(): RecordType[] {
         return [...this.records.values()]
     }
 
-    getRecord(id: PID | LocalID): RecordType | undefined {
+    get(id: PID | LocalID): RecordType | undefined {
         return (
             this.records.get(id as PID) ??
             this.recordsByLocalID.get(id as LocalID)
         )
     }
 
-    findRecord(predicate: (r: RecordType) => boolean): RecordType | undefined {
-        return this.getRecords().find(predicate)
+    find(predicate: (r: RecordType) => boolean): RecordType | undefined {
+        return this.asArray().find(predicate)
     }
 
     toJSON(): Record<string, Record<string, AttributeType>>[] {
-        const entries = this.getRecords().map((record) => [
+        const entries = this.asArray().map((record) => [
             this.labelOf(record),
             record.toJSON(),
         ])
@@ -47,7 +50,7 @@ export class PublishedFDOGraph<
     }
 
     toString(): string {
-        return this.getRecords()
+        return this.asArray()
             .map((record) => record.toString())
             .join("\n")
     }

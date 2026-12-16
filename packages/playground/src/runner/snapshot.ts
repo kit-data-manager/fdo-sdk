@@ -59,7 +59,7 @@ export function snapshotGraph(
     graph: ReadOnlyFDOGraph,
     label: string,
 ): GraphSnapshot {
-    return snapshotRecords(graph.getRecords(), label)
+    return snapshotRecords(graph.asArray(), label)
 }
 
 /**
@@ -89,7 +89,7 @@ export function snapshotRecords(
         pid: record.PID,
         localID: localIDOf(record),
         profiles: profilesOf(record),
-        attributes: [...record.getAll()].map(([pid, value]) => ({
+        attributes: [...record.asMap()].map(([pid, value]) => ({
             pid,
             value,
         })),

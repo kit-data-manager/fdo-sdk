@@ -205,7 +205,7 @@ describe("HandleNetResolver", () => {
             const record = await resolver.resolveRecord("21.11155/SDK")
 
             expect(record!.has("HS_ADMIN")).toBe(false)
-            expect(record!.getAll().has("HS_ADMIN")).toBe(false)
+            expect(record!.asMap().has("HS_ADMIN")).toBe(false)
         })
 
         it("keeps handles that already use the 0.FDO namespace unchanged", async () => {

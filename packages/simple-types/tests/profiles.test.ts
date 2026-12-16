@@ -1,9 +1,5 @@
 import { describe, expect, it } from "vitest"
-import {
-    DefaultFDORecord,
-    DefaultLocalFDORecord,
-    reference,
-} from "@fdo-sdk/primitives"
+import { DefaultLocalFDORecord, reference } from "@fdo-sdk/primitives"
 import { SIMPLE_ATTRIBUTES, SIMPLE_PROFILES } from "../src/index.js"
 
 const PROFILE_PIDS: Record<string, string> = {
@@ -44,7 +40,7 @@ describe("SIMPLE_PROFILES", () => {
     })
 
     it("can be applied to FDO records and registers the profile PID at 0.FDO/Profile", () => {
-        const record = new DefaultFDORecord()
+        const record = DefaultLocalFDORecord.create()
         record.addProfile(SIMPLE_PROFILES.SOFTWARE, {
             softwareRepositoryType: "git",
             softwareLocation: "https://github.com/example/example",
@@ -61,7 +57,7 @@ describe("SIMPLE_PROFILES", () => {
     })
 
     it("leaves optional attributes out when they are not provided", () => {
-        const record = new DefaultFDORecord()
+        const record = DefaultLocalFDORecord.create()
         record.addProfile(SIMPLE_PROFILES.DATA_OBJECT, {
             dataObjectLocation: "https://example.org/data/measurements.nc",
             dataObjectLicense: "CC-BY-4.0",
@@ -73,7 +69,7 @@ describe("SIMPLE_PROFILES", () => {
     })
 
     it("appends the profile PID when multiple profiles are applied", () => {
-        const record = new DefaultFDORecord()
+        const record = DefaultLocalFDORecord.create()
         record.addProfile(SIMPLE_PROFILES.CORE, {
             owner: "Jane Doe",
             helmholtzResearchField: "Earth and Environment",
@@ -90,8 +86,12 @@ describe("SIMPLE_PROFILES", () => {
     })
 
     it("adds references to other records through profile reference attributes", () => {
-        const software = new DefaultLocalFDORecord("LOCAL/software/tools")
-        const data = new DefaultLocalFDORecord("LOCAL/data-object/measurements")
+        const software = DefaultLocalFDORecord.createLocal(
+            "LOCAL/software/tools",
+        )
+        const data = DefaultLocalFDORecord.createLocal(
+            "LOCAL/data-object/measurements",
+        )
         data.addProfile(SIMPLE_PROFILES.DATA_OBJECT, {
             dataObjectLocation: "https://example.org/data/measurements.nc",
             dataObjectLicense: "CC-BY-4.0",
@@ -111,7 +111,9 @@ describe("SIMPLE_PROFILES", () => {
     })
 
     it("can be applied to an FDO record in a graph", () => {
-        const record = new DefaultLocalFDORecord("LOCAL/software/climate-tools")
+        const record = DefaultLocalFDORecord.createLocal(
+            "LOCAL/software/climate-tools",
+        )
         record.addProfile(SIMPLE_PROFILES.SOFTWARE, {
             softwareRepositoryType: "git",
             softwareLocation: "https://github.com/example/climate-tools",

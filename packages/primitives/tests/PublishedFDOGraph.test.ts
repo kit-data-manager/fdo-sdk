@@ -1,18 +1,29 @@
-import { describe, it, expect } from "vitest"
-import type { LocalID, CompleteFDORecord, PID } from "../src/index.js"
+import { describe, expect, it } from "vitest"
 import {
+    type CompleteFDORecord,
+    DataAttribute,
     DefaultFDORecord,
     DefaultLocalFDORecord,
+    type LocalID,
+    type PID,
+    ProfileAttribute,
     PublishedFDOGraph,
+    TypeAttribute,
 } from "../src/index.js"
 
 function publishedRecord(pid: PID): CompleteFDORecord {
-    const record = new DefaultFDORecord(pid)
+    const record = DefaultFDORecord.create(pid)
+        .set(TypeAttribute, "test/test")
+        .set(ProfileAttribute, "test/test")
+        .set(DataAttribute, "test/test")
     return record as CompleteFDORecord
 }
 
 function publishedMappedRecord(localID: LocalID, pid: PID): CompleteFDORecord {
-    const record = new DefaultLocalFDORecord(localID, pid)
+    const record = DefaultLocalFDORecord.createLocal(localID, pid)
+        .set(TypeAttribute, "test/test")
+        .set(ProfileAttribute, "test/test")
+        .set(DataAttribute, "test/test")
     return record as CompleteFDORecord
 }
 
@@ -20,7 +31,7 @@ describe("PublishedFDOGraph", () => {
     describe("construction", () => {
         it("starts with no records", () => {
             const graph = new PublishedFDOGraph()
-            expect(graph.getRecords()).toEqual([])
+            expect(graph.asArray()).toEqual([])
         })
     })
 
@@ -31,22 +42,22 @@ describe("PublishedFDOGraph", () => {
             const b = publishedRecord("rec/b")
             graph.addRecord(a)
             graph.addRecord(b)
-            expect(graph.getRecords()).toEqual([a, b])
+            expect(graph.asArray()).toEqual([a, b])
         })
 
         it("returns a new array each time (mutating it does not affect the graph)", () => {
             const graph = new PublishedFDOGraph()
             graph.addRecord(publishedRecord("rec/a"))
-            const records = graph.getRecords()
+            const records = graph.asArray()
             records.pop()
-            expect(graph.getRecords()).toHaveLength(1)
+            expect(graph.asArray()).toHaveLength(1)
         })
 
         it("keeps records without a local ID", () => {
             const graph = new PublishedFDOGraph()
             graph.addRecord(publishedRecord("rec/a"))
             graph.addRecord(publishedRecord("rec/b"))
-            expect(graph.getRecords()).toHaveLength(2)
+            expect(graph.asArray()).toHaveLength(2)
         })
 
         it("replaces an existing record with the same PID", () => {
@@ -54,8 +65,8 @@ describe("PublishedFDOGraph", () => {
             const replacement = publishedRecord("rec/a")
             graph.addRecord(publishedRecord("rec/a"))
             graph.addRecord(replacement)
-            expect(graph.getRecords()).toEqual([replacement])
-            expect(graph.getRecord("rec/a")).toBe(replacement)
+            expect(graph.asArray()).toEqual([replacement])
+            expect(graph.get("rec/a")).toBe(replacement)
         })
     })
 
@@ -64,21 +75,21 @@ describe("PublishedFDOGraph", () => {
             const graph = new PublishedFDOGraph()
             const record = publishedRecord("rec/a")
             graph.addRecord(record)
-            expect(graph.getRecord("rec/a")).toBe(record)
+            expect(graph.get("rec/a")).toBe(record)
         })
 
         it("finds a record by local ID", () => {
             const graph = new PublishedFDOGraph()
             const record = publishedMappedRecord("LOCAL/1", "rec/a")
             graph.addRecord(record)
-            expect(graph.getRecord("LOCAL/1")).toBe(record)
+            expect(graph.get("LOCAL/1")).toBe(record)
         })
 
         it("returns undefined for an unknown id", () => {
             const graph = new PublishedFDOGraph()
             graph.addRecord(publishedRecord("rec/a"))
-            expect(graph.getRecord("rec/missing")).toBeUndefined()
-            expect(graph.getRecord("LOCAL/missing")).toBeUndefined()
+            expect(graph.get("rec/missing")).toBeUndefined()
+            expect(graph.get("LOCAL/missing")).toBeUndefined()
         })
     })
 
@@ -89,13 +100,13 @@ describe("PublishedFDOGraph", () => {
             const b = publishedRecord("rec/b")
             graph.addRecord(a)
             graph.addRecord(b)
-            expect(graph.findRecord((r) => r.PID === "rec/b")).toBe(b)
+            expect(graph.find((r) => r.PID === "rec/b")).toBe(b)
         })
 
         it("returns undefined when no record matches", () => {
             const graph = new PublishedFDOGraph()
             graph.addRecord(publishedRecord("rec/a"))
-            expect(graph.findRecord(() => false)).toBeUndefined()
+            expect(graph.find(() => false)).toBeUndefined()
         })
     })
 
@@ -125,8 +136,18 @@ describe("PublishedFDOGraph", () => {
             graph.addRecord(a)
             graph.addRecord(b)
             expect(graph.toJSON()).toEqual({
-                "rec/a": { "a/pid": "value-a" },
-                "rec/b": { "b/pid": "value-b" },
+                "rec/a": {
+                    "0.FDO/Data": "test/test",
+                    "0.FDO/Profile": "test/test",
+                    "0.FDO/Type": "test/test",
+                    "a/pid": "value-a",
+                },
+                "rec/b": {
+                    "0.FDO/Data": "test/test",
+                    "0.FDO/Profile": "test/test",
+                    "0.FDO/Type": "test/test",
+                    "b/pid": "value-b",
+                },
             })
         })
 
@@ -135,7 +156,11 @@ describe("PublishedFDOGraph", () => {
             const record = publishedMappedRecord("LOCAL/1", "rec/a")
             graph.addRecord(record)
             expect(graph.toJSON()).toEqual({
-                "LOCAL/1 - rec/a": {},
+                "LOCAL/1 - rec/a": {
+                    "0.FDO/Data": "test/test",
+                    "0.FDO/Profile": "test/test",
+                    "0.FDO/Type": "test/test",
+                },
             })
         })
 

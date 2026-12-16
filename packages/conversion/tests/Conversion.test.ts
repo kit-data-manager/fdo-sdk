@@ -257,7 +257,7 @@ describe("DefaultRecordConverter", () => {
     })
 
     it("applies refined cardinalities from profile attributes", () => {
-        const profileRecord = new DefaultFDORecord("p/refined")
+        const profileRecord = DefaultFDORecord.create("p/refined")
         profileRecord.set(TypeAttribute, "0.FDO/Profile")
         profileRecord.set(DataAttribute, "self")
         profileRecord.set(ProfileAttribute, "0.FDO/ProfileDef")
@@ -317,7 +317,7 @@ describe("DefaultRecordConverter", () => {
     })
 
     it("throws when the record has no PID", () => {
-        const record = new DefaultFDORecord()
+        const record = DefaultFDORecord.create()
         record.set(TypeAttribute, "0.FDO/Profile")
         record.set(DataAttribute, "self")
         record.set(ProfileAttribute, "0.FDO/ProfileDef")

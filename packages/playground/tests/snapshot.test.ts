@@ -33,15 +33,15 @@ const authorProfile = Profile.make({
 
 function buildGraph(): LocalFDOGraph {
     const graph = new LocalFDOGraph()
-    const ada = new DefaultLocalFDORecord("LOCAL/ada")
+    const ada = DefaultLocalFDORecord.createLocal("LOCAL/ada")
     ada.addProfile(authorProfile, { name: "Ada" })
-    const grace = new DefaultLocalFDORecord("LOCAL/grace")
+    const grace = DefaultLocalFDORecord.createLocal("LOCAL/grace")
     grace.addProfile(authorProfile, { name: "Grace" })
-    const dataset = new DefaultLocalFDORecord("LOCAL/dataset")
+    const dataset = DefaultLocalFDORecord.createLocal("LOCAL/dataset")
     dataset.addProfile(authorProfile, { name: "Dataset" })
     dataset.addReferenceBidi(hasAuthorAttr, authoredAttr, "LOCAL/ada")
     dataset.addReference(hasAuthorAttr, "LOCAL/grace")
-    for (const record of [ada, grace, dataset]) graph.addRecord(record)
+    for (const record of [ada, grace, dataset]) graph.add(record)
     graph.build()
     return graph
 }
@@ -129,9 +129,9 @@ describe("snapshotGraph", () => {
 
 describe("snapshotRecords", () => {
     it("snapshots an arbitrary list of records", () => {
-        const a = new DefaultLocalFDORecord("LOCAL/a")
+        const a = DefaultLocalFDORecord.createLocal("LOCAL/a")
         a.set(nameAttr.pid, "A")
-        const b = new DefaultLocalFDORecord("LOCAL/b")
+        const b = DefaultLocalFDORecord.createLocal("LOCAL/b")
         b.set(nameAttr.pid, "B")
 
         const snapshot = snapshotRecords([a, b], "Published graph")
@@ -153,8 +153,8 @@ describe("snapshotRecords", () => {
     })
 
     it("does not duplicate a bidirectional reference that both records declare", () => {
-        const a = new DefaultLocalFDORecord("LOCAL/a")
-        const b = new DefaultLocalFDORecord("LOCAL/b")
+        const a = DefaultLocalFDORecord.createLocal("LOCAL/a")
+        const b = DefaultLocalFDORecord.createLocal("LOCAL/b")
         a.addReferenceBidi(hasAuthorAttr, authoredAttr, "LOCAL/b")
         b.addReferenceBidi(authoredAttr, hasAuthorAttr, "LOCAL/a")
 
@@ -170,7 +170,7 @@ describe("snapshotRecords", () => {
     })
 
     it("keeps a bidirectional reference to a record outside the snapshot", () => {
-        const record = new DefaultLocalFDORecord("LOCAL/a")
+        const record = DefaultLocalFDORecord.createLocal("LOCAL/a")
         record.addReferenceBidi(hasAuthorAttr, authoredAttr, "LOCAL/outside")
 
         const snapshot = snapshotRecords([record], "Local")

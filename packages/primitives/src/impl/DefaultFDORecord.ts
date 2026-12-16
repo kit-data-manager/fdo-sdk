@@ -21,7 +21,7 @@ import {
     type ToString,
     type WithMarkers,
 } from "../types.js"
-import { isComplete, toArray } from "../utils.js"
+import { type isComplete, toArray } from "../utils.js"
 import { isKeep, isReference, isSkip } from "./markers.js"
 import {
     DataAttribute,
@@ -38,7 +38,7 @@ import {
 export class DefaultFDORecord<
     EnsuredAttributes extends string = never,
 > implements FDORecord<EnsuredAttributes> {
-    readonly "~attributes": { [K in EnsuredAttributes]: true }
+    declare readonly "~attributes": { [K in EnsuredAttributes]: true }
 
     readonly PID: PID | undefined
 
@@ -48,12 +48,18 @@ export class DefaultFDORecord<
     > = new Map()
     protected references: ReferenceDeclaration[] = []
 
-    constructor(pid?: PID) {
+    protected constructor(pid?: PID) {
         this.PID = pid
     }
 
+    static create(): DefaultFDORecord
+    static create(pid: PID): DefaultFDORecord & { PID: PID }
+    static create(pid?: PID) {
+        return new DefaultFDORecord(pid)
+    }
+
     addRecord(record: FDORecord): this {
-        const recordMap = record.getAll()
+        const recordMap = record.asMap()
         this.addMap(recordMap)
         return this
     }
@@ -81,15 +87,15 @@ export class DefaultFDORecord<
         return this
     }
 
-    addAttribute(
+    add(
         attribute: PID,
         value: AttrTypeWithCardinality<DefaultAttributeDef>,
     ): this
-    addAttribute<Attr extends DefaultAttributeDef>(
+    add<Attr extends DefaultAttributeDef>(
         attribute: Attr,
         value: AttrTypeWithCardinality<Attr>,
     ): this & Has<Attr["name"]>
-    addAttribute(
+    add(
         attribute: PID | DefaultAttributeDef,
         value: AttrTypeWithCardinality<DefaultAttributeDef>,
     ) {
@@ -101,10 +107,10 @@ export class DefaultFDORecord<
         attribute: PID,
         value?: AttrTypeWithCardinality<DefaultAttributeDef>,
     ): this & Has<typeof DataAttribute.name>
-    addData<A extends DefaultAttributeDef>(
-        attribute: A,
-        value?: AttrTypeWithCardinality<A>,
-    ): this & Has<typeof DataAttribute.name | A["name"]>
+    addData<Attr extends DefaultAttributeDef>(
+        attribute: Attr,
+        value?: AttrTypeWithCardinality<Attr>,
+    ): this & Has<typeof DataAttribute.name> & Has<Attr["name"]>
     addData(
         attribute: DefaultAttributeDef | PID,
         value?: AttrTypeWithCardinality<DefaultAttributeDef>,
@@ -131,6 +137,14 @@ export class DefaultFDORecord<
         return this as this & Has<typeof DataAttribute.name>
     }
 
+    addType(
+        attribute: PID,
+        value?: AttrTypeWithCardinality<DefaultAttributeDef>,
+    ): this & Has<typeof TypeAttribute.name>
+    addType<Attr extends DefaultAttributeDef>(
+        attribute: Attr,
+        value?: AttrTypeWithCardinality<Attr>,
+    ): this & Has<typeof TypeAttribute.name> & Has<Attr["name"]>
     addType<Attr extends DefaultAttributeDef>(
         attribute: Attr | PID,
         value?: AttrTypeWithCardinality<Attr>,
@@ -150,7 +164,7 @@ export class DefaultFDORecord<
             this.getPIDFromAttributOrPID(attribute),
         )
 
-        return this as this & Has<typeof TypeAttribute.name | Attr["name"]>
+        return this as this & Has<typeof TypeAttribute.name>
     }
 
     addProfile<
@@ -241,7 +255,7 @@ export class DefaultFDORecord<
               >,
     ): void {
         this.references.push({ ...reference, fromAttribute })
-        this.addAttribute(fromAttribute, reference.toRecord)
+        this.add(fromAttribute, reference.toRecord)
     }
 
     addReference(
@@ -312,14 +326,16 @@ export class DefaultFDORecord<
         return this
     }
 
-    get(attribute: PID): AttributeType | undefined
+    get(
+        attribute: PID,
+    ): AttrTypeWithCardinality<DefaultAttributeDef> | undefined
+    get<A extends DefaultAttributeDef>(
+        this: Has<A["name"]>,
+        attribute: A,
+    ): AttrTypeWithCardinality<A>
     get<A extends DefaultAttributeDef>(
         attribute: A,
-    ): A extends AttributeDef<infer Name, any, any>
-        ? Name extends keyof this["~attributes"]
-            ? AttrTypeWithCardinality<A>
-            : AttrTypeWithCardinality<A> | undefined
-        : never
+    ): AttrTypeWithCardinality<A> | undefined
     get(
         attribute: PID | DefaultAttributeDef,
     ): AttrTypeWithCardinality<DefaultAttributeDef> | undefined {
@@ -328,27 +344,31 @@ export class DefaultFDORecord<
         )
     }
 
-    getAll(): Map<PID, AttrTypeWithCardinality<DefaultAttributeDef>> {
+    asMap(): Map<PID, AttrTypeWithCardinality<DefaultAttributeDef>> {
         return structuredClone(this.attributes)
     }
 
-    getType():
-        | AttrTypeWithCardinality<typeof TypeAttribute>
-        | ("FDO_type" extends keyof this["~attributes"] ? never : undefined) {
+    getType(
+        this: Has<typeof TypeAttribute.name>,
+    ): AttrTypeWithCardinality<typeof TypeAttribute>
+    getType(): AttrTypeWithCardinality<typeof TypeAttribute> | undefined
+    getType(): AttrTypeWithCardinality<typeof TypeAttribute> | undefined {
         return this.get(TypeAttribute)!
     }
 
-    getData():
-        | AttrTypeWithCardinality<typeof DataAttribute>
-        | ("FDO_data" extends keyof this["~attributes"] ? never : undefined) {
+    getData(
+        this: Has<typeof DataAttribute.name>,
+    ): AttrTypeWithCardinality<typeof DataAttribute>
+    getData(): AttrTypeWithCardinality<typeof DataAttribute> | undefined
+    getData(): AttrTypeWithCardinality<typeof DataAttribute> | undefined {
         return this.get(DataAttribute)!
     }
 
-    getProfile():
-        | AttrTypeWithCardinality<typeof ProfileAttribute>
-        | ("FDO_profile" extends keyof this["~attributes"]
-              ? never
-              : undefined) {
+    getProfile(
+        this: Has<typeof ProfileAttribute.name>,
+    ): AttrTypeWithCardinality<typeof ProfileAttribute>
+    getProfile(): AttrTypeWithCardinality<typeof ProfileAttribute> | undefined
+    getProfile(): AttrTypeWithCardinality<typeof ProfileAttribute> | undefined {
         return this.get(ProfileAttribute)!
     }
 

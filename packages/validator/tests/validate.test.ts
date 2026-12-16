@@ -450,7 +450,7 @@ function targetRecord(
     pid: PID,
     profilePids: string | string[] = profile.pid,
 ): CompleteFDORecord {
-    const record = new DefaultFDORecord(pid)
+    const record = DefaultFDORecord.create(pid)
     record.set(TypeAttribute, "0.FDO/Record")
     record.set(DataAttribute, "self")
     record.set(ProfileAttribute, profilePids)
@@ -462,7 +462,7 @@ function plainRecord(
     pid: PID,
     profilePid: PID = "0.FDO/Profile",
 ): CompleteFDORecord {
-    const record = new DefaultFDORecord(pid)
+    const record = DefaultFDORecord.create(pid)
     record.set(TypeAttribute, "0.FDO/Record")
     record.set(DataAttribute, "self")
     record.set(ProfileAttribute, profilePid)
@@ -506,7 +506,7 @@ describe("DefaultValidator", () => {
         const { validator, adapter } = validatorWith([nameAttr])
         // A resolvable fixture that has no 0.FDO/Profile value, which the
         // CompleteFDORecord type cannot express (AGENTS.md test-double rule).
-        const record = new DefaultFDORecord("t/noprofile")
+        const record = DefaultFDORecord.create("t/noprofile")
         record.set(TypeAttribute, "0.FDO/Record")
         record.set(DataAttribute, "self")
         adapter.add(record as unknown as CompleteFDORecord)
@@ -523,10 +523,10 @@ describe("DefaultValidator", () => {
 
     it("still validates attributes when no profile is declared", async () => {
         const { validator, adapter } = validatorWith([nameAttr])
-        const record = new DefaultFDORecord("t/noprofile")
+        const record = DefaultFDORecord.create("t/noprofile")
         record.set(TypeAttribute, "0.FDO/Record")
         record.set(DataAttribute, "self")
-        record.addAttribute(nameAttr.pid, 42)
+        record.add(nameAttr.pid, 42)
         adapter.add(record as unknown as CompleteFDORecord)
         const problems = await validator.validate(record)
         expect(codes(problems)).toContain("missing-profile")
@@ -571,7 +571,7 @@ describe("DefaultValidator", () => {
         const record = targetRecord("t/plain-attr")
         record.set(nameAttr, "alice")
         record.set(teamAttr, ["a"])
-        record.addAttribute("test/plain", "x")
+        record.add("test/plain", "x")
         adapter.add(record)
         expect(await validator.validate(record)).toEqual([
             {
@@ -732,10 +732,10 @@ describe("DefaultValidator", () => {
         const { validator, adapter } = validatorWith()
         const record = targetRecord("t/types")
         record.set(nameAttr, "alice")
-        record.addAttribute(ageAttr.pid, 1.5)
-        record.addAttribute(scoreAttr.pid, "high")
-        record.addAttribute(activeAttr.pid, "yes")
-        record.addAttribute(tagsAttr.pid, 7)
+        record.add(ageAttr.pid, 1.5)
+        record.add(scoreAttr.pid, "high")
+        record.add(activeAttr.pid, "yes")
+        record.add(tagsAttr.pid, 7)
         adapter.add(record)
         const typeProblems = (await validator.validate(record)).filter(
             (p) => p.code === "invalid-type",
@@ -767,7 +767,7 @@ describe("DefaultValidator", () => {
         const record = targetRecord("t/object")
         record.set(nameAttr, "alice")
         record.set(teamAttr, ["a"])
-        record.addAttribute(rawAttr.pid, { bad: 1 })
+        record.add(rawAttr.pid, { bad: 1 })
         adapter.add(record)
         expect(codes(await validator.validate(record))).toContain(
             "invalid-type",
@@ -779,7 +779,7 @@ describe("DefaultValidator", () => {
         const record = targetRecord("t/interval-string")
         record.set(nameAttr, "alice")
         record.set(teamAttr, ["a"])
-        record.addAttribute(rangeAttr.pid, "high")
+        record.add(rangeAttr.pid, "high")
         adapter.add(record)
         const problems = await validator.validate(record)
         expect(codes(problems)).toContain("invalid-type")
@@ -791,7 +791,7 @@ describe("DefaultValidator", () => {
         const record = targetRecord("t/single-whitelist")
         record.set(nameAttr, "alice")
         record.set(teamAttr, ["a"])
-        record.addAttribute(selfAttr.pid, "other")
+        record.add(selfAttr.pid, "other")
         adapter.add(record)
         expect(codes(await validator.validate(record))).toContain(
             "whitelist-violation",
@@ -851,7 +851,7 @@ describe("DefaultValidator", () => {
         const record = targetRecord("t/interval-number")
         record.set(nameAttr, "alice")
         record.set(teamAttr, ["a"])
-        record.addAttribute(shortAttr.pid, 5)
+        record.add(shortAttr.pid, 5)
         adapter.add(record)
         expect(codes(await validator.validate(record))).toContain(
             "invalid-type",
@@ -898,7 +898,7 @@ describe("DefaultValidator", () => {
         const record = targetRecord("t/single-ref")
         record.set(nameAttr, "alice")
         record.set(teamAttr, ["a"])
-        record.addAttribute(singleRefAttr.pid, "profile/b")
+        record.add(singleRefAttr.pid, "profile/b")
         adapter.add(record)
         expect(codes(await validator.validate(record))).toContain(
             "profile-ref-violation",
@@ -910,7 +910,7 @@ describe("DefaultValidator", () => {
         const record = targetRecord("t/free-ref")
         record.set(nameAttr, "alice")
         record.set(teamAttr, ["a"])
-        record.addAttribute(freeRefAttr.pid, 42)
+        record.add(freeRefAttr.pid, 42)
         adapter.add(record)
         expect(codes(await validator.validate(record))).toContain(
             "invalid-type",
@@ -922,7 +922,7 @@ describe("DefaultValidator", () => {
         const record = targetRecord("t/attr-ref")
         record.set(nameAttr, "alice")
         record.set(teamAttr, ["a"])
-        record.addAttribute(sourceAttr.pid, "test/name")
+        record.add(sourceAttr.pid, "test/name")
         adapter.add(record)
         expect(codes(await validator.validate(record))).toContain(
             "attr-ref-violation",
@@ -934,7 +934,7 @@ describe("DefaultValidator", () => {
         const record = targetRecord("t/attr-ref-absent")
         record.set(nameAttr, "alice")
         record.set(teamAttr, ["a"])
-        record.addAttribute(targetAttr.pid, "test/absent")
+        record.add(targetAttr.pid, "test/absent")
         adapter.add(record)
         const warning = (await validator.validate(record)).find(
             (p) => p.code === "attr-ref-violation" && p.severity === "error",
@@ -962,7 +962,7 @@ describe("DefaultValidator", () => {
         const record = targetRecord("t/attr-ref-type")
         record.set(nameAttr, "alice")
         record.set(teamAttr, ["a"])
-        record.addAttribute(targetAttr.pid, 42)
+        record.add(targetAttr.pid, 42)
         adapter.add(record)
         expect(codes(await validator.validate(record))).toContain(
             "invalid-type",
@@ -974,7 +974,7 @@ describe("DefaultValidator", () => {
         const record = targetRecord("t/combo-string")
         record.set(nameAttr, "alice")
         record.set(teamAttr, ["a"])
-        record.addAttribute(comboAttr.pid, "not-a-record")
+        record.add(comboAttr.pid, "not-a-record")
         adapter.add(record)
         expect(codes(await validator.validate(record))).toContain(
             "invalid-type",
@@ -994,7 +994,7 @@ describe("DefaultValidator", () => {
         const record = targetRecord("t/combo-over")
         record.set(nameAttr, "alice")
         record.set(teamAttr, ["a"])
-        record.addAttribute(comboAttr.pid, { inner: ["x", "y"] })
+        record.add(comboAttr.pid, { inner: ["x", "y"] })
         adapter.add(record)
         expect(codes(await validator.validate(record))).toContain(
             "invalid-cardinality",
@@ -1006,7 +1006,7 @@ describe("DefaultValidator", () => {
         const record = targetRecord("t/combo-empty-object")
         record.set(nameAttr, "alice")
         record.set(teamAttr, ["a"])
-        record.addAttribute(comboAttr.pid, {})
+        record.add(comboAttr.pid, {})
         adapter.add(record)
         const problems = await validator.validate(record)
         expect(codes(problems)).toContain("invalid-cardinality")
@@ -1018,13 +1018,13 @@ describe("DefaultValidator", () => {
         const byPid = targetRecord("t/combo-by-pid")
         byPid.set(nameAttr, "alice")
         byPid.set(teamAttr, ["a"])
-        byPid.addAttribute(comboAttr.pid, { "c/inner": "x" })
+        byPid.add(comboAttr.pid, { "c/inner": "x" })
         adapter.add(byPid)
         expect(await validator.validate(byPid)).toEqual([])
         const byName = targetRecord("t/combo-by-name")
         byName.set(nameAttr, "alice")
         byName.set(teamAttr, ["a"])
-        byName.addAttribute(comboAttr.pid, { inner: "x" })
+        byName.add(comboAttr.pid, { inner: "x" })
         adapter.add(byName)
         expect(await validator.validate(byName)).toEqual([])
     })
@@ -1034,7 +1034,7 @@ describe("DefaultValidator", () => {
         const record = targetRecord("t/combo-multi")
         record.set(nameAttr, "alice")
         record.set(teamAttr, ["a"])
-        record.addAttribute(nestedTeamComboAttr.pid, { team: ["a", "b"] })
+        record.add(nestedTeamComboAttr.pid, { team: ["a", "b"] })
         adapter.add(record)
         expect(await validator.validate(record)).toEqual([])
     })
@@ -1044,7 +1044,7 @@ describe("DefaultValidator", () => {
         const record = targetRecord("t/combo-empty-array")
         record.set(nameAttr, "alice")
         record.set(teamAttr, ["a"])
-        record.addAttribute(nestedTeamComboAttr.pid, { team: [] })
+        record.add(nestedTeamComboAttr.pid, { team: [] })
         adapter.add(record)
         expect(codes(await validator.validate(record))).toContain(
             "invalid-cardinality",
@@ -1056,7 +1056,7 @@ describe("DefaultValidator", () => {
         const record = targetRecord("t/combo-bogus")
         record.set(nameAttr, "alice")
         record.set(teamAttr, ["a"])
-        record.addAttribute(comboAttr.pid, { inner: "x", bogus: 1 })
+        record.add(comboAttr.pid, { inner: "x", bogus: 1 })
         adapter.add(record)
         expect(codes(await validator.validate(record))).toContain(
             "combination-violation",
@@ -1068,7 +1068,7 @@ describe("DefaultValidator", () => {
         const record = targetRecord("t/combo-member-type")
         record.set(nameAttr, "alice")
         record.set(teamAttr, ["a"])
-        record.addAttribute(comboAttr.pid, { inner: 42 })
+        record.add(comboAttr.pid, { inner: 42 })
         adapter.add(record)
         const problems = await validator.validate(record)
         expect(
@@ -1083,8 +1083,8 @@ describe("DefaultValidator", () => {
         const record = targetRecord("t/combo-free")
         record.set(nameAttr, "alice")
         record.set(teamAttr, ["a"])
-        record.addAttribute(comboEmptyAttr.pid, { anything: 1 })
-        record.addAttribute(comboEmptyArrayAttr.pid, { anything: 1 })
+        record.add(comboEmptyAttr.pid, { anything: 1 })
+        record.add(comboEmptyArrayAttr.pid, { anything: 1 })
         adapter.add(record)
         expect(await validator.validate(record)).toEqual([])
     })
@@ -1094,7 +1094,7 @@ describe("DefaultValidator", () => {
         const record = targetRecord("t/union-no-match")
         record.set(nameAttr, "alice")
         record.set(teamAttr, ["a"])
-        record.addAttribute(unionAttr.pid, 42)
+        record.add(unionAttr.pid, 42)
         adapter.add(record)
         expect(codes(await validator.validate(record))).toContain(
             "union-violation",
@@ -1106,7 +1106,7 @@ describe("DefaultValidator", () => {
         const record = targetRecord("t/union-match")
         record.set(nameAttr, "alice")
         record.set(teamAttr, ["a"])
-        record.addAttribute(unionAttr.pid, true)
+        record.add(unionAttr.pid, true)
         adapter.add(record)
         expect(await validator.validate(record)).toEqual([])
     })
@@ -1116,8 +1116,8 @@ describe("DefaultValidator", () => {
         const record = targetRecord("t/union-free")
         record.set(nameAttr, "alice")
         record.set(teamAttr, ["a"])
-        record.addAttribute(unionEmptyAttr.pid, 123)
-        record.addAttribute(unionEmptyArrayAttr.pid, 123)
+        record.add(unionEmptyAttr.pid, 123)
+        record.add(unionEmptyArrayAttr.pid, 123)
         adapter.add(record)
         expect(await validator.validate(record)).toEqual([])
     })
@@ -1137,7 +1137,7 @@ describe("DefaultValidator", () => {
         const record = targetRecord("t/vocab-type")
         record.set(nameAttr, "alice")
         record.set(teamAttr, ["a"])
-        record.addAttribute(vocabAttr.pid, 3)
+        record.add(vocabAttr.pid, 3)
         adapter.add(record)
         expect(codes(await validator.validate(record))).toContain(
             "invalid-type",
@@ -1159,7 +1159,7 @@ describe("DefaultValidator", () => {
         const record = targetRecord("t/base-type")
         record.set(nameAttr, "alice")
         record.set(teamAttr, ["a"])
-        record.addAttribute(baseAttr.pid, 42)
+        record.add(baseAttr.pid, 42)
         adapter.add(record)
         expect(codes(await validator.validate(record))).toContain(
             "invalid-type",
@@ -1169,7 +1169,7 @@ describe("DefaultValidator", () => {
     it("throws when validating a record without a PID", async () => {
         const { validator } = validatorWith()
         await expect(
-            validator.validate(new DefaultFDORecord()),
+            validator.validate(DefaultFDORecord.create()),
         ).rejects.toThrow(/without a PID/)
     })
 
@@ -1196,7 +1196,7 @@ describe("DefaultValidator", () => {
         const record = targetRecord("t/ghost-attr")
         record.set(nameAttr, "alice")
         record.set(teamAttr, ["a"])
-        record.addAttribute("t/definitely-missing", "x")
+        record.add("t/definitely-missing", "x")
         adapter.add(record)
         await expect(validator.validate(record)).rejects.toThrow(
             /Unable to handle attribute with PID t\/definitely-missing/,
@@ -1233,7 +1233,7 @@ describe("DefaultValidator", () => {
     it("defaults to the handle.net resolver in the constructor", async () => {
         const validator = new DefaultValidator()
         await expect(
-            validator.validate(new DefaultFDORecord()),
+            validator.validate(DefaultFDORecord.create()),
         ).rejects.toThrow(/without a PID/)
     })
 
@@ -1315,7 +1315,7 @@ describe("DefaultValidationGraphResolver", () => {
             FDO_basic_attribute: nameAttr.pid,
             FDO_cardinality: "0..*",
         }
-        const refined = new DefaultFDORecord("p/refined")
+        const refined = DefaultFDORecord.create("p/refined")
         refined.set(TypeAttribute, "0.FDO/Profile")
         refined.set(DataAttribute, "self")
         refined.addProfile(ProfileDefProfile, {
@@ -1330,8 +1330,8 @@ describe("DefaultValidationGraphResolver", () => {
         adapter.add(record)
         const resolver = new DefaultValidationGraphResolver(adapter)
         const graph = await resolver.resolveValidationGraph(record.PID)
-        expect(graph.getRecord(nameAttr.pid)).toBeDefined()
-        expect(graph.getRecord(teamAttr.pid)).toBeDefined()
+        expect(graph.get(nameAttr.pid)).toBeDefined()
+        expect(graph.get(teamAttr.pid)).toBeDefined()
     })
 
     it("collects refined combination members into the graph", async () => {
@@ -1349,11 +1349,11 @@ describe("DefaultValidationGraphResolver", () => {
         })
         adapter.add(refinedCombo)
         const record = targetRecord("t/refined-combo")
-        record.addAttribute("c/refinedCombo", { inner: "x" })
+        record.add("c/refinedCombo", { inner: "x" })
         adapter.add(record)
         const resolver = new DefaultValidationGraphResolver(adapter)
         const graph = await resolver.resolveValidationGraph(record.PID)
-        expect(graph.getRecord(innerAttr.pid)).toBeDefined()
+        expect(graph.get(innerAttr.pid)).toBeDefined()
     })
 
     it("fetches referenced records that are no definitions", async () => {
@@ -1369,16 +1369,16 @@ describe("DefaultValidationGraphResolver", () => {
             attributes: [refToIncomplete],
         })
         const { adapter } = validatorWith([refToIncomplete], [smallProfile])
-        const incomplete = new DefaultFDORecord("t/incomplete-ref")
+        const incomplete = DefaultFDORecord.create("t/incomplete-ref")
         incomplete.set(TypeAttribute, "0.FDO/Record")
         incomplete.set(DataAttribute, "self")
         adapter.add(incomplete as unknown as CompleteFDORecord)
         const record = targetRecord("t/ref-incomplete", smallProfile.pid)
-        record.addAttribute(refToIncomplete.pid, "t/incomplete-ref")
+        record.add(refToIncomplete.pid, "t/incomplete-ref")
         adapter.add(record)
         const resolver = new DefaultValidationGraphResolver(adapter)
         const graph = await resolver.resolveValidationGraph(record.PID)
-        expect(graph.getRecord("t/incomplete-ref")).toBeDefined()
+        expect(graph.get("t/incomplete-ref")).toBeDefined()
     })
 })
 
@@ -1393,19 +1393,19 @@ describe("nested unions and combinations", () => {
         )
         byCombination.set(nameAttr, "alice")
         byCombination.set(teamAttr, ["a"])
-        byCombination.addAttribute(nestedUnionAttr.pid, { inner: "x" })
+        byCombination.add(nestedUnionAttr.pid, { inner: "x" })
         adapter.add(byCombination)
         expect(await validator.validate(byCombination)).toEqual([])
         const byString = targetRecord("t/nested-string", esotericProfile.pid)
         byString.set(nameAttr, "alice")
         byString.set(teamAttr, ["a"])
-        byString.addAttribute(nestedUnionAttr.pid, "alice")
+        byString.add(nestedUnionAttr.pid, "alice")
         adapter.add(byString)
         expect(await validator.validate(byString)).toEqual([])
         const byBool = targetRecord("t/nested-bool", esotericProfile.pid)
         byBool.set(nameAttr, "alice")
         byBool.set(teamAttr, ["a"])
-        byBool.addAttribute(nestedUnionAttr.pid, true)
+        byBool.add(nestedUnionAttr.pid, true)
         adapter.add(byBool)
         expect(await validator.validate(byBool)).toEqual([])
     })
@@ -1417,7 +1417,7 @@ describe("nested unions and combinations", () => {
         const record = targetRecord("t/nested-none", esotericProfile.pid)
         record.set(nameAttr, "alice")
         record.set(teamAttr, ["a"])
-        record.addAttribute(nestedUnionAttr.pid, 42)
+        record.add(nestedUnionAttr.pid, 42)
         adapter.add(record)
         expect(codes(await validator.validate(record))).toContain(
             "union-violation",
@@ -1431,7 +1431,7 @@ describe("nested unions and combinations", () => {
         const record = targetRecord("t/combos", esotericProfile.pid)
         record.set(nameAttr, "alice")
         record.set(teamAttr, ["a"])
-        record.addAttribute(comboOfCombosAttr.pid, {
+        record.add(comboOfCombosAttr.pid, {
             combo: { inner: "x" },
             comboWithTeam: { team: ["a", "b"] },
         })
@@ -1446,7 +1446,7 @@ describe("nested unions and combinations", () => {
         const record = targetRecord("t/combos-nested-type", esotericProfile.pid)
         record.set(nameAttr, "alice")
         record.set(teamAttr, ["a"])
-        record.addAttribute(comboOfCombosAttr.pid, { combo: { inner: 42 } })
+        record.add(comboOfCombosAttr.pid, { combo: { inner: 42 } })
         adapter.add(record)
         const problems = await validator.validate(record)
         expect(
@@ -1463,7 +1463,7 @@ describe("nested unions and combinations", () => {
         const record = targetRecord("t/combos-missing", esotericProfile.pid)
         record.set(nameAttr, "alice")
         record.set(teamAttr, ["a"])
-        record.addAttribute(comboOfCombosAttr.pid, { combo: {} })
+        record.add(comboOfCombosAttr.pid, { combo: {} })
         adapter.add(record)
         expect(codes(await validator.validate(record))).toContain(
             "invalid-cardinality",
@@ -1477,7 +1477,7 @@ describe("nested unions and combinations", () => {
         const record = targetRecord("t/combo-union-ok", esotericProfile.pid)
         record.set(nameAttr, "alice")
         record.set(teamAttr, ["a"])
-        record.addAttribute(comboWithUnionAttr.pid, { kind: "alice" })
+        record.add(comboWithUnionAttr.pid, { kind: "alice" })
         adapter.add(record)
         expect(await validator.validate(record)).toEqual([])
     })
@@ -1489,7 +1489,7 @@ describe("nested unions and combinations", () => {
         const record = targetRecord("t/combo-union-bad", esotericProfile.pid)
         record.set(nameAttr, "alice")
         record.set(teamAttr, ["a"])
-        record.addAttribute(comboWithUnionAttr.pid, { kind: 42 })
+        record.add(comboWithUnionAttr.pid, { kind: 42 })
         adapter.add(record)
         expect(codes(await validator.validate(record))).toContain(
             "union-violation",
@@ -1504,13 +1504,13 @@ describe("nested unions and combinations", () => {
         valid.set(nameAttr, "alice")
         valid.set(teamAttr, ["a"])
         valid.set(targetAttr, "test/target")
-        valid.addAttribute(comboWithRefAttr.pid, { source: "test/target" })
+        valid.add(comboWithRefAttr.pid, { source: "test/target" })
         adapter.add(valid)
         expect(await validator.validate(valid)).toEqual([])
         const dangling = targetRecord("t/combo-ref-bad", esotericProfile.pid)
         dangling.set(nameAttr, "alice")
         dangling.set(teamAttr, ["a"])
-        dangling.addAttribute(comboWithRefAttr.pid, { source: "test/target" })
+        dangling.add(comboWithRefAttr.pid, { source: "test/target" })
         adapter.add(dangling)
         expect(codes(await validator.validate(dangling))).toContain(
             "attr-ref-violation",
@@ -1527,7 +1527,7 @@ describe("nested unions and combinations", () => {
         )
         whitelisted.set(nameAttr, "alice")
         whitelisted.set(teamAttr, ["a"])
-        whitelisted.addAttribute(constrainedUnionAttr.pid, "alice")
+        whitelisted.add(constrainedUnionAttr.pid, "alice")
         adapter.add(whitelisted)
         expect(await validator.validate(whitelisted)).toEqual([])
         const offWhitelist = targetRecord(
@@ -1536,7 +1536,7 @@ describe("nested unions and combinations", () => {
         )
         offWhitelist.set(nameAttr, "alice")
         offWhitelist.set(teamAttr, ["a"])
-        offWhitelist.addAttribute(constrainedUnionAttr.pid, "carol")
+        offWhitelist.add(constrainedUnionAttr.pid, "carol")
         adapter.add(offWhitelist)
         expect(codes(await validator.validate(offWhitelist))).toContain(
             "union-violation",
@@ -1547,7 +1547,7 @@ describe("nested unions and combinations", () => {
         )
         otherMember.set(nameAttr, "alice")
         otherMember.set(teamAttr, ["a"])
-        otherMember.addAttribute(constrainedUnionAttr.pid, true)
+        otherMember.add(constrainedUnionAttr.pid, true)
         adapter.add(otherMember)
         expect(await validator.validate(otherMember)).toEqual([])
     })
@@ -1559,13 +1559,13 @@ describe("nested unions and combinations", () => {
         const within = targetRecord("t/interval-in", esotericProfile.pid)
         within.set(nameAttr, "alice")
         within.set(teamAttr, ["a"])
-        within.addAttribute(intervalUnionAttr.pid, 15)
+        within.add(intervalUnionAttr.pid, 15)
         adapter.add(within)
         expect(await validator.validate(within)).toEqual([])
         const outside = targetRecord("t/interval-out", esotericProfile.pid)
         outside.set(nameAttr, "alice")
         outside.set(teamAttr, ["a"])
-        outside.addAttribute(intervalUnionAttr.pid, 5)
+        outside.add(intervalUnionAttr.pid, 5)
         adapter.add(outside)
         expect(codes(await validator.validate(outside))).toContain(
             "union-violation",
@@ -1579,13 +1579,13 @@ describe("nested unions and combinations", () => {
         const term = targetRecord("t/vocab-union", esotericProfile.pid)
         term.set(nameAttr, "alice")
         term.set(teamAttr, ["a"])
-        term.addAttribute(vocabUnionAttr.pid, "term")
+        term.add(vocabUnionAttr.pid, "term")
         adapter.add(term)
         expect(await validator.validate(term)).toEqual([])
         const nonString = targetRecord("t/vocab-union-bad", esotericProfile.pid)
         nonString.set(nameAttr, "alice")
         nonString.set(teamAttr, ["a"])
-        nonString.addAttribute(vocabUnionAttr.pid, 5)
+        nonString.add(vocabUnionAttr.pid, 5)
         adapter.add(nonString)
         expect(codes(await validator.validate(nonString))).toContain(
             "union-violation",

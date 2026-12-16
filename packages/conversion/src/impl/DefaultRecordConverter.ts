@@ -109,7 +109,7 @@ export class DefaultRecordConverter implements RecordConverter {
     }
 
     profileToRecord(profile: DefaultProfileDef): CompleteFDORecord {
-        const record = new DefaultFDORecord(profile.pid)
+        const record = DefaultFDORecord.create(profile.pid)
         record.set(TypeAttribute, "0.FDO/Profile")
         record.set(DataAttribute, "self")
         record.addProfile(ProfileDefProfile, {
@@ -129,7 +129,7 @@ export class DefaultRecordConverter implements RecordConverter {
     private attributeToRecordAny(
         attribute: AnyAttributeDef,
     ): CompleteFDORecord {
-        const record = new DefaultFDORecord(attribute.pid)
+        const record = DefaultFDORecord.create(attribute.pid)
         record.set(TypeAttribute, "0.FDO/Profile")
         record.set(DataAttribute, "self")
 
@@ -375,7 +375,7 @@ export class DefaultRecordConverter implements RecordConverter {
         graph: ReadOnlyFDOGraph<CompleteFDORecord>,
         seen: Set<PID>,
     ): AnyAttributeDef {
-        const record = graph.getRecord(pid)
+        const record = graph.get(pid)
         if (record === undefined) {
             throw new Error(
                 `Cannot convert attribute ${pid}: it is not part of the given validation graph`,

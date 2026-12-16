@@ -12,9 +12,18 @@ export class DefaultLocalFDORecord<EnsuredAttributes extends string = never>
 {
     readonly localID: LocalID
 
-    constructor(localID: LocalID, pid?: PID) {
+    protected constructor(localID: LocalID, pid?: PID) {
         super(pid)
         this.localID = localID
+    }
+
+    static createLocal(localID: LocalID): DefaultLocalFDORecord
+    static createLocal(
+        localID: LocalID,
+        pid: PID,
+    ): DefaultLocalFDORecord & { PID: PID }
+    static createLocal(localID: LocalID, pid?: PID) {
+        return new DefaultLocalFDORecord(localID, pid)
     }
 
     protected getDebugIdentifier(): string {

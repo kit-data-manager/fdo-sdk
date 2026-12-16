@@ -82,7 +82,7 @@ export class DefaultValidationGraphResolver implements ValidationGraphResolver {
     protected async fetchRecord(
         pid: PID,
     ): Promise<CompleteFDORecord | undefined> {
-        const recordInGraph = this.graph.getRecord(pid)
+        const recordInGraph = this.graph.get(pid)
         if (recordInGraph) return recordInGraph
         else {
             const record = await this.resolver.resolveRecord(pid)
@@ -97,7 +97,7 @@ export class DefaultValidationGraphResolver implements ValidationGraphResolver {
     ): Promise<void> {
         const profiles = rootRecord.get(ProfileAttribute)
         const presentAttributes = new Set(
-            Array.from(rootRecord.getAll().entries())
+            Array.from(rootRecord.asMap().entries())
                 .map((entry) => entry[0])
                 .filter((pid) => !ROOT_ATTRIBUTE_PIDS.has(pid)),
         )
@@ -122,7 +122,7 @@ export class DefaultValidationGraphResolver implements ValidationGraphResolver {
         if (this.#fetchedProfiles.has(profilePID)) return
         this.#fetchedProfiles.add(profilePID)
 
-        const profile = this.graph.getRecord(profilePID)
+        const profile = this.graph.get(profilePID)
         if (!profile)
             throw new Error(
                 `Unable to handle profile with PID ${profilePID} because it is not known in the local graph`,
@@ -165,7 +165,7 @@ export class DefaultValidationGraphResolver implements ValidationGraphResolver {
         if (this.#fetchedAttributes.has(attributePID)) return
         this.#fetchedAttributes.add(attributePID)
 
-        const attribute = this.graph.getRecord(attributePID)
+        const attribute = this.graph.get(attributePID)
         if (!attribute)
             throw new Error(
                 `Unable to handle attribute with PID ${attributePID} because it is not known in the local graph`,

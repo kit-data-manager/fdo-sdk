@@ -3,10 +3,10 @@ import {
     Attribute,
     DefaultLocalFDORecord,
     LocalFDOGraph,
-    Profile,
     type LocalID,
+    Profile,
 } from "@fdo-sdk/primitives"
-import { ContinuousMappingContext } from "@fdo-sdk/mapping"
+import { DefaultMappingContext } from "@fdo-sdk/mapping"
 import {
     PlaygroundBackend,
     type StoreEvent,
@@ -26,7 +26,7 @@ const authorProfile = Profile.make({
 })
 
 function makeRecord(localID: LocalID, name: string) {
-    const record = new DefaultLocalFDORecord(localID)
+    const record = DefaultLocalFDORecord.createLocal(localID)
     record.addProfile(authorProfile, { name })
     return record
 }
@@ -80,8 +80,8 @@ describe("PlaygroundBackend publish events", () => {
         const unsubscribe = subscribe()
         const backend = PlaygroundBackend.getInstance()
         const graph = new LocalFDOGraph()
-        graph.addRecord(makeRecord("LOCAL/one", "One"))
-        graph.addRecord(makeRecord("LOCAL/two", "Two"))
+        graph.add(makeRecord("LOCAL/one", "One"))
+        graph.add(makeRecord("LOCAL/two", "Two"))
 
         await backend.publishGraph(graph)
         expect(events.map((event) => event.kind)).toEqual([
@@ -92,7 +92,7 @@ describe("PlaygroundBackend publish events", () => {
         const changed = makeRecord("LOCAL/one", "One changed")
         ;(changed as { PID: string }).PID = "TEST/1"
         const secondGraph = new LocalFDOGraph()
-        secondGraph.addRecord(changed)
+        secondGraph.add(changed)
         await backend.publishGraph(secondGraph)
 
         expect(events[2]).toEqual({
@@ -108,7 +108,7 @@ describe("PlaygroundBackend publish events", () => {
         const unsubscribe = subscribe()
         const backend = PlaygroundBackend.getInstance()
 
-        const firstContext = new ContinuousMappingContext("TEST/mapping")
+        const firstContext = DefaultMappingContext.mint("TEST/mapping")
         firstContext.newRecord("LOCAL/one").set(nameAttr.pid, "One")
         await backend.publishContinuous(firstContext.build())
 
@@ -117,8 +117,10 @@ describe("PlaygroundBackend publish events", () => {
             { kind: "created-mapping", pid: "TEST/mapping" },
         ])
 
-        const updateContext = new ContinuousMappingContext("TEST/mapping")
-        await updateContext.resolveRemoteGraph(backend)
+        const updateContext = await DefaultMappingContext.fromRemoteGraph(
+            "TEST/mapping",
+            backend,
+        )
         updateContext.newRecord("LOCAL/one").set(nameAttr.pid, "One changed")
         updateContext.newRecord("LOCAL/two").set(nameAttr.pid, "Two")
         const result = updateContext.build()
@@ -136,12 +138,14 @@ describe("PlaygroundBackend publish events", () => {
         const unsubscribe = subscribe()
         const backend = PlaygroundBackend.getInstance()
 
-        const firstContext = new ContinuousMappingContext("TEST/mapping")
+        const firstContext = DefaultMappingContext.mint("TEST/mapping")
         firstContext.newRecord("LOCAL/one").set(nameAttr.pid, "One")
         await backend.publishContinuous(firstContext.build())
 
-        const secondContext = new ContinuousMappingContext("TEST/mapping")
-        await secondContext.resolveRemoteGraph(backend)
+        const secondContext = await DefaultMappingContext.fromRemoteGraph(
+            "TEST/mapping",
+            backend,
+        )
         secondContext.newRecord("LOCAL/one").set(nameAttr.pid, "One changed")
         await backend.publishContinuous(secondContext.build())
 
@@ -156,8 +160,8 @@ describe("PlaygroundBackend store tracking", () => {
     it("getAllRecords returns every tracked record", async () => {
         const backend = PlaygroundBackend.getInstance()
         const graph = new LocalFDOGraph()
-        graph.addRecord(makeRecord("LOCAL/one", "One"))
-        graph.addRecord(makeRecord("LOCAL/two", "Two"))
+        graph.add(makeRecord("LOCAL/one", "One"))
+        graph.add(makeRecord("LOCAL/two", "Two"))
         await backend.publishGraph(graph)
 
         const records = await backend.getAllRecords()
@@ -169,12 +173,14 @@ describe("PlaygroundBackend store tracking", () => {
 
     it("drops deleted PIDs from tracking", async () => {
         const backend = PlaygroundBackend.getInstance()
-        const context = new ContinuousMappingContext("TEST/mapping")
+        const context = DefaultMappingContext.mint("TEST/mapping")
         context.newRecord("LOCAL/one").set(nameAttr.pid, "One")
         await backend.publishContinuous(context.build())
 
-        const updateContext = new ContinuousMappingContext("TEST/mapping")
-        await updateContext.resolveRemoteGraph(backend)
+        const updateContext = await DefaultMappingContext.fromRemoteGraph(
+            "TEST/mapping",
+            backend,
+        )
         const result = updateContext.build()
         expect(result.delete).toEqual(["TEST/1"])
         await backend.publishContinuous(result)

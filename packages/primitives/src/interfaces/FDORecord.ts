@@ -11,7 +11,6 @@ import type {
 } from "../types.js"
 import type { Attribute, DefaultProfileDef } from "../index.js"
 import type {
-    AttributeType,
     AttributeDef,
     AttrTypeWithCardinality,
     CardinalityType,
@@ -24,10 +23,11 @@ import {
 } from "../type-system/index.js"
 
 /**
- * Either a {@link LocalFDORecord} or a {@link CompleteFDORecord}
+ * Either a {@link LocalFDORecord} or a {@link FDORecord} with a PID
  */
 export type IdentifiableFDORecord<EnsuredAttributes extends string = never> =
-    LocalFDORecord<EnsuredAttributes> | CompleteFDORecord<EnsuredAttributes>
+    | LocalFDORecord<EnsuredAttributes>
+    | (FDORecord<EnsuredAttributes> & { PID: PID })
 
 /**
  * Represents a single FDO record that has a {@link LocalID} and is optionally associated with a registered {@link PID}.
@@ -52,7 +52,12 @@ export type LocalFDORecord<EnsuredAttributes extends string = never> =
  * is uniquely identified by its {@link PID}.
  */
 export type CompleteFDORecord<EnsuredAttributes extends string = never> =
-    FDORecord<EnsuredAttributes> & {
+    FDORecord<
+        | EnsuredAttributes
+        | typeof DataAttribute.name
+        | typeof TypeAttribute.name
+        | typeof ProfileAttribute.name
+    > & {
         /**
          * The globally unique and registered identifier of this record.
          */
@@ -108,46 +113,59 @@ export interface FDORecord<
     addRecord(record: FDORecord): this
 
     /**
-     * Add an attribute to the record. This method does not override existing
-     * data.
-     * @param attribute {@link PID} of the attribute
-     * @param value New value of the attribute. Can be an array to add multiple values, if allowed by the attribute.
-     */
-    addAttribute(attribute: PID, value: AttributeType): this
-
-    /**
      * Add a non-data attribute to the record. This method does not override existing
      * values.
      * @param attribute {@link Attribute} instance of the attribute
      * @param value New value of the attribute. Can be an array to add multiple values, if allowed by the attribute.
      */
-    addAttribute<Attr extends DefaultAttributeDef>(
+
+    add(
+        attribute: PID,
+        value: AttrTypeWithCardinality<DefaultAttributeDef>,
+    ): this
+    add<Attr extends DefaultAttributeDef>(
         attribute: Attr,
         value: AttrTypeWithCardinality<Attr>,
     ): this & Has<Attr["name"]>
 
     /**
-     * Add a data attribute to the record. This method overrides the value of the
+     * Add a data attribute to the record. This method adds to the value of the
      * 0.FDO/Data attribute and adds data to the `attribute` attribute
      * @param attribute {@link Attribute} instance of the attribute
      * @param value New value of the attribute. Can be an array to add multiple values, if allowed by the attribute. Can be left empty if the attribute is already present.
      */
+    addData(
+        attribute: PID,
+        value?: AttrTypeWithCardinality<DefaultAttributeDef>,
+    ): this & Has<typeof DataAttribute.name>
     addData<Attr extends DefaultAttributeDef>(
-        attribute: Attr | PID,
+        attribute: Attr,
         value?: AttrTypeWithCardinality<Attr>,
-    ): this & Has<typeof DataAttribute.name | Attr["name"]>
+    ): this & Has<typeof DataAttribute.name> & Has<Attr["name"]>
 
     /**
-     * Add a type attribute to the record. This method overrides the value of the
+     * Add a type attribute to the record. This method adds to the value of the
      * 0.FDO/Type attribute and adds data to the `attribute` attribute
      * @param attribute {@link Attribute} instance of the attribute
      * @param value New value of the attribute. Can be an array to add multiple values, if allowed by the attribute. Can be left empty if the attribute is already present.
      */
+    addType(
+        attribute: PID,
+        value?: AttrTypeWithCardinality<DefaultAttributeDef>,
+    ): this & Has<typeof TypeAttribute.name>
     addType<Attr extends DefaultAttributeDef>(
-        attribute: Attr | PID,
+        attribute: Attr,
         value?: AttrTypeWithCardinality<Attr>,
-    ): this & Has<typeof TypeAttribute.name | Attr["name"]>
+    ): this & Has<typeof TypeAttribute.name> & Has<Attr["name"]>
 
+    /**
+     * Add a profile to this record by specifying a profile and all attributes
+     * coming from that profile. Use {@link reference}, {@link referenceBidi} to create
+     * references and use {@link skip} to skip mandatory attributes or {@link keep}
+     * to keep mandatory attributes (throw if the mandatory attribute is not defined)
+     * @param profile The profile instance to add
+     * @param attributes All mandatory and optionally also optional attributes of the profile
+     */
     addProfile<
         UsedProfile extends DefaultProfileDef,
         DefinedAttributes extends WithMarkers<ProfileAttrObject<UsedProfile>>,
@@ -221,41 +239,46 @@ export interface ReadOnlyFDORecord<EnsuredAttributes extends string = never> {
      * @param attribute {@link PID} or {@link Attribute} instance of the attribute
      * @returns the value of the attribute, or undefined if the attribute is not present on this record
      */
-    get(attribute: PID): AttributeType | undefined
+    get(
+        attribute: PID,
+    ): AttrTypeWithCardinality<DefaultAttributeDef> | undefined
+    get<A extends DefaultAttributeDef>(
+        this: Has<A["name"]>,
+        attribute: A,
+    ): AttrTypeWithCardinality<A>
     get<A extends DefaultAttributeDef>(
         attribute: A,
-    ): A extends AttributeDef<infer Name, any, any>
-        ? Name extends keyof this["~attributes"]
-            ? AttrTypeWithCardinality<A>
-            : AttrTypeWithCardinality<A> | undefined
-        : never
+    ): AttrTypeWithCardinality<A> | undefined
 
     /**
      * Get a map of all attributes present on this record
      * @returns a map of attribute PIDs to attribute values
      */
-    getAll(): Map<PID, AttrTypeWithCardinality<DefaultAttributeDef>>
+    asMap(): Map<PID, AttrTypeWithCardinality<DefaultAttributeDef>>
 
     /**
      * The FDO type gives a hint to a machine how the identified resource may be processed. It points to the attribute that further specifies the FDO type.
      */
-    getType():
-        | AttrTypeWithCardinality<typeof TypeAttribute>
-        | ("FDO_type" extends keyof this["~attributes"] ? never : undefined)
+    getType(
+        this: Has<typeof TypeAttribute.name>,
+    ): AttrTypeWithCardinality<typeof TypeAttribute>
+    getType(): AttrTypeWithCardinality<typeof TypeAttribute> | undefined
 
     /**
      * This attribute is the entry point to find the data associated with an FDO. If the identified resource is physical or conceptual, the string "self" is used. If the resource it digital, this attribute points to the Attribute that references the digital resource.
      */
-    getData():
-        | AttrTypeWithCardinality<typeof DataAttribute>
-        | ("FDO_data" extends keyof this["~attributes"] ? never : undefined)
+    getData(
+        this: Has<typeof DataAttribute.name>,
+    ): AttrTypeWithCardinality<typeof DataAttribute>
+    getData(): AttrTypeWithCardinality<typeof DataAttribute> | undefined
 
     /**
      * Get the PIDs of profiles this record conforms to. Can be used for validation.
      */
-    getProfile():
-        | AttrTypeWithCardinality<typeof ProfileAttribute>
-        | ("FDO_profile" extends keyof this["~attributes"] ? never : undefined)
+    getProfile(
+        this: Has<typeof ProfileAttribute.name>,
+    ): AttrTypeWithCardinality<typeof ProfileAttribute>
+    getProfile(): AttrTypeWithCardinality<typeof ProfileAttribute> | undefined
 
     /**
      * Get a list of outgoing references from this record to other records. Locally

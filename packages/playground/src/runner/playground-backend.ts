@@ -6,8 +6,8 @@ import type {
     ReadOnlyFDOGraph,
 } from "@fdo-sdk/primitives"
 import {
-    LocalTestingBackend,
     type ContinuousPublishResult,
+    LocalTestingBackend,
     type MappingResult,
 } from "@fdo-sdk/mapping"
 
@@ -77,10 +77,10 @@ export class PlaygroundBackend extends LocalTestingBackend {
         // that are. The PIDs are assigned during publishing.
         const pending: PendingPublish[] = [
             ...mappingResult.create
-                .getRecords()
+                .asArray()
                 .map((record) => ({ record, kind: "created" as const })),
             ...mappingResult.update
-                .getRecords()
+                .asArray()
                 .map((record) => ({ record, kind: "updated" as const })),
         ]
         const mappingIsNew = !PlaygroundBackend.#pids.has(
@@ -108,7 +108,7 @@ export class PlaygroundBackend extends LocalTestingBackend {
     override async publishGraph(
         graph: ReadOnlyFDOGraph<FDORecord>,
     ): Promise<ReadOnlyFDOGraph<CompleteFDORecord>> {
-        const pending: PendingPublish[] = graph.getRecords().map((record) => ({
+        const pending: PendingPublish[] = graph.asArray().map((record) => ({
             record,
             kind: record.PID ? ("updated" as const) : ("created" as const),
         }))

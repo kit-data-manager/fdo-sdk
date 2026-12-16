@@ -37,14 +37,14 @@ describe("SIMPLE_ATTRIBUTES", () => {
     })
 
     it("can be set and read on FDO records", () => {
-        const record = new DefaultFDORecord()
+        const record = DefaultFDORecord.create()
         record.set(SIMPLE_ATTRIBUTES.OWNER, "0000-0002-1825-0097")
         expect(record.get(SIMPLE_ATTRIBUTES.OWNER)).toBe("0000-0002-1825-0097")
         expect(record.get("0.SIMPLE/OWNER")).toBe("0000-0002-1825-0097")
     })
 
     it("supports array values for multi-valued attributes", () => {
-        const record = new DefaultFDORecord()
+        const record = DefaultFDORecord.create()
         record.set(SIMPLE_ATTRIBUTES.PUBLICATION_CREATOR, [
             "0000-0002-1825-0097",
             "0000-0003-4045-3566",
@@ -74,7 +74,7 @@ describe("SIMPLE_ATTRIBUTES", () => {
     })
 
     it("accepts plain identifiers on the profile attribute", () => {
-        const record = new DefaultFDORecord()
+        const record = DefaultFDORecord.create()
         record.set(SIMPLE_ATTRIBUTES.PROFILE, "0.SIMPLE/SOFTWARE")
         expect(record.get(SIMPLE_ATTRIBUTES.PROFILE)).toBe("0.SIMPLE/SOFTWARE")
     })

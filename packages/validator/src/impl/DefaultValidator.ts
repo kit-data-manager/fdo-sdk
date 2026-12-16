@@ -108,7 +108,7 @@ export class DefaultValidator implements Validator {
 
         const problems: ValidationDiagnostic[] = []
         const declaredProfiles = declaredProfilePids(record.getProfile())
-        const attributes = record.getAll()
+        const attributes = record.asMap()
 
         if (declaredProfiles.length === 0) {
             problems.push({
@@ -122,7 +122,7 @@ export class DefaultValidator implements Validator {
 
         const definitions = new Map<PID, DefaultAttributeDef>()
         for (const profilePid of declaredProfiles) {
-            const profileRecord = graph.getRecord(profilePid)
+            const profileRecord = graph.get(profilePid)
             if (profileRecord === undefined) {
                 problems.push({
                     severity: "warning",
@@ -174,7 +174,7 @@ export class DefaultValidator implements Validator {
         pid: PID,
         graph: ReadOnlyFDOGraph<CompleteFDORecord>,
     ): DefaultAttributeDef | undefined {
-        const record = graph.getRecord(pid)
+        const record = graph.get(pid)
         if (record === undefined) return undefined
         if (!this.#converter.isAttributeDefRecord(record)) return undefined
         return this.#converter.recordToAttribute(record, graph)

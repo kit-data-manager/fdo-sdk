@@ -1,19 +1,19 @@
 import type { ContinuousPublishAdapter } from "../../interfaces/index.js"
-import type { MappingResult, ContinuousPublishResult } from "../../types.js"
+import type { ContinuousPublishResult, MappingResult } from "../../types.js"
+import type { ResolveAdapter } from "@fdo-sdk/primitives"
 import {
-    DefaultFDORecord,
-    PublishedFDOGraph,
     type AttrTypeWithCardinality,
     type CompleteFDORecord,
     type CompleteLocalFDORecord,
     type DefaultAttributeDef,
+    DefaultFDORecord,
     type FDORecord,
     type LocalID,
     type PID,
+    PublishedFDOGraph,
     type ReadOnlyFDOGraph,
     type ReferenceDeclaration,
 } from "@fdo-sdk/primitives"
-import type { ResolveAdapter } from "@fdo-sdk/primitives"
 
 type AttributeValue = AttrTypeWithCardinality<DefaultAttributeDef>
 
@@ -172,8 +172,8 @@ export class LocalTestingBackend
         // existing records; the records to create receive fresh PIDs.
         this.publishRecords(
             [
-                ...mappingResult.create.getRecords(),
-                ...mappingResult.update.getRecords(),
+                ...mappingResult.create.asArray(),
+                ...mappingResult.update.asArray(),
             ],
             mappingPID,
         )
@@ -194,7 +194,7 @@ export class LocalTestingBackend
     async publishGraph(
         graph: ReadOnlyFDOGraph<FDORecord>,
     ): Promise<ReadOnlyFDOGraph<CompleteFDORecord>> {
-        const published = this.publishRecords(graph.getRecords(), undefined)
+        const published = this.publishRecords(graph.asArray(), undefined)
 
         const result = new PublishedFDOGraph()
         for (const { pid } of published) {
@@ -227,7 +227,7 @@ export class LocalTestingBackend
     ): Promise<CompleteFDORecord | undefined> {
         const stored = store.records.get(recordPID)
         if (!stored) return undefined
-        return new RestoredFDORecord(stored) as CompleteFDORecord
+        return new RestoredFDORecord(stored) as unknown as CompleteFDORecord
     }
 
     static resetStore(): void {
@@ -304,7 +304,7 @@ export class LocalTestingBackend
         }
 
         for (const { pid, localID, record } of published) {
-            const attributes = record.getAll()
+            const attributes = record.asMap()
 
             // The references are fixed up: the placeholder of a record that was
             // not published before is replaced with the PID it was published
@@ -381,7 +381,9 @@ export class LocalTestingBackend
         for (const pid of scope) {
             const stored = store.records.get(pid)!
             graph.addRecord(
-                new RestoredFDORecord(stored) as CompleteLocalFDORecord,
+                new RestoredFDORecord(
+                    stored,
+                ) as unknown as CompleteLocalFDORecord,
             )
         }
         return graph
@@ -390,7 +392,7 @@ export class LocalTestingBackend
     private restoredRecord(pid: PID): CompleteFDORecord {
         return new RestoredFDORecord(
             store.records.get(pid)!,
-        ) as CompleteFDORecord
+        ) as unknown as CompleteFDORecord
     }
 
     private localIDOf(record: FDORecord): LocalID | undefined {

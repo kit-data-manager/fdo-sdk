@@ -101,7 +101,7 @@ measurements.addProfile(SIMPLE_PROFILES.DATA_OBJECT, {
 // Realize back-references, then publish: every record receives a PID.
 graph.build()
 const published = await backend.publishGraph(graph)
-console.log(published.getRecords())
+console.log(published.asArray())
 ```
 
 ### Map source data to records
@@ -112,17 +112,21 @@ records published by earlier runs.
 
 ```ts
 import { skip } from "@fdo-sdk/primitives"
-import { ContinuousMappingContext, LocalTestingBackend } from "@fdo-sdk/mapping"
+import {DefaultMappingContext, LocalTestingBackend} from "@fdo-sdk/mapping"
 import { SIMPLE_PROFILES } from "@fdo-sdk/simple-types"
 
 const backend = new LocalTestingBackend()
-const context = new ContinuousMappingContext("TEST/climate-software")
+let context: DefaultMappingContext
 
 try {
     // Load what an earlier run published for this mapping, if anything.
-    await context.resolveRemoteGraph(backend)
+    context = await DefaultMappingContext.fromRemoteGraph(
+        "TEST/climate-software",
+        backend,
+    )
 } catch {
     // First run: nothing has been published for this mapping yet.
+    context = DefaultMappingContext.mint("TEST/climate-software")
 }
 
 const software = context.newRecord("LOCAL/software/climate-tools")

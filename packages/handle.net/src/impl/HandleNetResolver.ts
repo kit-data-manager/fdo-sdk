@@ -166,7 +166,7 @@ export class HandleNetResolver implements ResolveAdapter {
         response: HandleApiResponse,
         requestedPID: PID,
     ): DefaultFDORecord {
-        const record = new DefaultFDORecord(
+        const record = DefaultFDORecord.create(
             rewritePrefix(response.handle ?? requestedPID, PREFIX_REWRITES),
         )
         const valuesByAttribute = new Map<PID, AttributeType[]>()
@@ -197,10 +197,7 @@ export class HandleNetResolver implements ResolveAdapter {
         }
 
         for (const [attribute, values] of valuesByAttribute) {
-            record.addAttribute(
-                attribute,
-                values.length === 1 ? values[0]! : values,
-            )
+            record.add(attribute, values.length === 1 ? values[0]! : values)
         }
 
         return record
