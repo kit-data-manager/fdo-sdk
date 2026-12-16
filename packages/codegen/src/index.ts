@@ -1,9 +1,11 @@
-/**
- * @fdo-sdk/codegen
- *
- * Placeholder package. Its purpose is not defined yet; this module exists to
- * reserve the package name and layout until the real entry point is designed.
- */
-export function generate(_input: unknown): never {
-    throw new Error("@fdo-sdk/codegen: generate() is not implemented yet")
+export * from "./interfaces/index.js"
+export * from "./impl/index.js"
+
+import type { ReadOnlyFDOGraph } from "@fdo-sdk/primitives"
+import { DefaultCodeGenerator } from "./impl/index.js"
+
+export { DefaultCodeGenerator as CodeGenerator } from "./impl/index.js"
+
+export function generate(graph: ReadOnlyFDOGraph): string {
+    return new DefaultCodeGenerator().graphToCode(graph)
 }

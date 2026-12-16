@@ -186,6 +186,16 @@ importers:
         version: 3.10.3
 
   packages/codegen:
+    dependencies:
+      '@fdo-sdk/conversion':
+        specifier: workspace:*
+        version: link:../conversion
+      '@fdo-sdk/primitives':
+        specifier: workspace:*
+        version: link:../primitives
+      typescript:
+        specifier: ^6.0.3
+        version: 6.0.3
     devDependencies:
       '@types/node':
         specifier: ^26.2.0
@@ -196,9 +206,6 @@ importers:
       tsdown:
         specifier: ^0.22.14
         version: 0.22.14(typescript@6.0.3)
-      typescript:
-        specifier: ^6.0.3
-        version: 6.0.3
       vitest:
         specifier: ^4.1.10
         version: 4.1.12(@types/node@26.6.12)(@vitest/coverage-v8@4.1.10)(vite@7.3.8(@types/node@26.6.12)(yaml@2.9.0))

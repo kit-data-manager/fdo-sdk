@@ -93,7 +93,7 @@ export interface FDORecord<
     set(
         attribute: PID,
         value: AttrTypeWithCardinality<DefaultAttributeDef>,
-    ): void
+    ): this
     set<A extends DefaultAttributeDef>(
         attribute: A,
         value: AttrTypeWithCardinality<A>,
@@ -103,7 +103,7 @@ export interface FDORecord<
      * Remove the attribute and all its values from the record
      * @param attribute {@link PID} or {@link Attribute} instance of the attribute
      */
-    remove(attribute: PID | DefaultAttributeDef): void
+    remove(attribute: PID | DefaultAttributeDef): FDORecord
 
     /**
      * Add the contents of another record to this record. This method does not

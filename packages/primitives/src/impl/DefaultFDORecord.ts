@@ -446,6 +446,7 @@ export class DefaultFDORecord<
         }
         this.attributes.delete(pid)
         this.removeReferencesFrom(pid)
+        return this as DefaultFDORecord
     }
 
     protected getDebugIdentifier() {
