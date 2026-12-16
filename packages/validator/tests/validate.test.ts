@@ -19,15 +19,9 @@ import {
     TypeAttribute,
 } from "@fdo-sdk/primitives"
 import { DefaultRecordConverter } from "@fdo-sdk/conversion"
-import type {
-    ValidationDiagnostic,
-    ValidationGraphResolver,
-} from "../src/index.js"
-import {
-    DefaultValidationGraphResolver,
-    DefaultValidator,
-    parseNumericInterval,
-} from "../src/index.js"
+import type { ValidationDiagnostic } from "../src/index.js"
+import { DefaultValidator, parseNumericInterval } from "../src/index.js"
+import { DefaultGraphResolver, type GraphResolver } from "@fdo-sdk/primitives"
 
 const converter = new DefaultRecordConverter()
 
@@ -48,10 +42,10 @@ class InMemoryAdapter implements ResolveAdapter {
     }
 }
 
-class StubGraphResolver implements ValidationGraphResolver {
+class StubGraphResolver implements GraphResolver {
     constructor(private readonly graph: PublishedFDOGraph) {}
 
-    resolveValidationGraph(): Promise<PublishedFDOGraph> {
+    resolveTransitiveClosure(): Promise<PublishedFDOGraph> {
         return Promise.resolve(this.graph)
     }
 }
@@ -1259,10 +1253,10 @@ describe("DefaultValidationGraphResolver", () => {
         record.set(nameAttr, "alice")
         record.set(teamAttr, ["a"])
         adapter.add(record)
-        const resolver = new DefaultValidationGraphResolver(adapter)
-        await resolver.resolveValidationGraph(record.PID)
+        const resolver = new DefaultGraphResolver(adapter)
+        await resolver.resolveTransitiveClosure(record.PID)
         await expect(
-            resolver.resolveValidationGraph(record.PID),
+            resolver.resolveTransitiveClosure(record.PID),
         ).rejects.toThrow(/has been used before/)
     })
 
@@ -1328,8 +1322,8 @@ describe("DefaultValidationGraphResolver", () => {
         record.set(nameAttr, "alice")
         record.set(teamAttr, ["a"])
         adapter.add(record)
-        const resolver = new DefaultValidationGraphResolver(adapter)
-        const graph = await resolver.resolveValidationGraph(record.PID)
+        const resolver = new DefaultGraphResolver(adapter)
+        const graph = await resolver.resolveTransitiveClosure(record.PID)
         expect(graph.get(nameAttr.pid)).toBeDefined()
         expect(graph.get(teamAttr.pid)).toBeDefined()
     })
@@ -1351,8 +1345,8 @@ describe("DefaultValidationGraphResolver", () => {
         const record = targetRecord("t/refined-combo")
         record.add("c/refinedCombo", { inner: "x" })
         adapter.add(record)
-        const resolver = new DefaultValidationGraphResolver(adapter)
-        const graph = await resolver.resolveValidationGraph(record.PID)
+        const resolver = new DefaultGraphResolver(adapter)
+        const graph = await resolver.resolveTransitiveClosure(record.PID)
         expect(graph.get(innerAttr.pid)).toBeDefined()
     })
 
@@ -1376,8 +1370,8 @@ describe("DefaultValidationGraphResolver", () => {
         const record = targetRecord("t/ref-incomplete", smallProfile.pid)
         record.add(refToIncomplete.pid, "t/incomplete-ref")
         adapter.add(record)
-        const resolver = new DefaultValidationGraphResolver(adapter)
-        const graph = await resolver.resolveValidationGraph(record.PID)
+        const resolver = new DefaultGraphResolver(adapter)
+        const graph = await resolver.resolveTransitiveClosure(record.PID)
         expect(graph.get("t/incomplete-ref")).toBeDefined()
     })
 })

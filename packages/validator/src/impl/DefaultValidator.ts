@@ -24,7 +24,7 @@ import {
     type RecordConverter,
 } from "@fdo-sdk/conversion"
 import { HandleNetResolver } from "@fdo-sdk/handle.net"
-import type { ValidationGraphResolver, Validator } from "../interfaces/index.js"
+import type { Validator } from "../interfaces/index.js"
 import type {
     NumericInterval,
     ValidationCode,
@@ -32,7 +32,8 @@ import type {
     ValidationSeverity,
 } from "../types.js"
 import { parseNumericInterval } from "../utils.js"
-import { DefaultValidationGraphResolver } from "./DefaultValidationGraphResolver.js"
+import { DefaultGraphResolver } from "@fdo-sdk/primitives"
+import type { GraphResolver } from "@fdo-sdk/primitives"
 
 type SyntaxDef = AttributeDefSyntax<
     string,
@@ -70,18 +71,18 @@ const ROOT_ATTRIBUTE_PIDS: ReadonlySet<PID> = new Set([
  * definitions through a validation graph instead of using registries.
  *
  * The default uses the handle.net resolver as its {@link ResolveAdapter};
- * pass a different adapter or a custom {@link ValidationGraphResolver} to
+ * pass a different adapter or a custom {@link GraphResolver} to
  * validate against another backend. Adapters are wrapped in a fresh
- * {@link DefaultValidationGraphResolver} for every validation; a custom graph
+ * {@link DefaultGraphResolver} for every validation; a custom graph
  * resolver is used as given and manages its own lifecycle.
  */
 export class DefaultValidator implements Validator {
     readonly #adapter: ResolveAdapter | null
-    readonly #graphResolver: ValidationGraphResolver | null
+    readonly #graphResolver: GraphResolver | null
     readonly #converter: RecordConverter
 
     constructor(
-        resolverOrGraphResolver?: ResolveAdapter | ValidationGraphResolver,
+        resolverOrGraphResolver?: ResolveAdapter | GraphResolver,
         converter: RecordConverter = new DefaultRecordConverter(),
     ) {
         if (resolverOrGraphResolver === undefined) {
@@ -184,11 +185,11 @@ export class DefaultValidator implements Validator {
         pid: PID,
     ): Promise<ReadOnlyFDOGraph<CompleteFDORecord>> {
         if (this.#graphResolver !== null) {
-            return this.#graphResolver.resolveValidationGraph(pid)
+            return this.#graphResolver.resolveTransitiveClosure(pid)
         }
-        return new DefaultValidationGraphResolver(
+        return new DefaultGraphResolver(
             this.#adapter!,
-        ).resolveValidationGraph(pid)
+        ).resolveTransitiveClosure(pid)
     }
 }
 
@@ -504,9 +505,9 @@ function declaredProfilePids(value: string | string[] | undefined): PID[] {
 }
 
 function isValidationGraphResolver(
-    value: ResolveAdapter | ValidationGraphResolver,
-): value is ValidationGraphResolver {
-    return "resolveValidationGraph" in value
+    value: ResolveAdapter | GraphResolver,
+): value is GraphResolver {
+    return "resolveTransitiveClosure" in value
 }
 
 function isSyntaxDef(def: DefaultAttributeDef): def is SyntaxDef {

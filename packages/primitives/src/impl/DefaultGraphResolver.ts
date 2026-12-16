@@ -1,8 +1,10 @@
-import type {
-    CompleteFDORecord,
-    PID,
-    ResolveAdapter,
-} from "@fdo-sdk/primitives"
+import {
+    type CompleteFDORecord,
+    type ResolveAdapter,
+} from "../interfaces/index.js"
+import { type PID } from "../types.js"
+import { PublishedFDOGraph } from "./PublishedFDOGraph.js"
+import { toArray } from "../utils.js"
 import {
     AllowedAttributeInAttrRefAttribute,
     AllowedAttributeInCombinationAttribute,
@@ -15,15 +17,14 @@ import {
     AttributeDefProfileRefProfile,
     AttributeDefSyntaxProfile,
     AttributeDefUnionProfile,
+    BasicAttribute,
     DataAttribute,
     ExtendsAttribute,
     ProfileAttribute,
     ProfileDefProfile,
-    PublishedFDOGraph,
-    toArray,
     TypeAttribute,
-} from "@fdo-sdk/primitives"
-import type { ValidationGraphResolver } from "../interfaces/index.js"
+} from "../type-system/index.js"
+import type { GraphResolver } from "../interfaces/index.js"
 
 /**
  * Attributes that the root profile requires on every FDO record. They are
@@ -55,22 +56,22 @@ const ATTRIBUTE_DEF_PROFILE_PIDS: ReadonlySet<PID> = new Set([
  * - If attribute cardinality is refined, we just accept the topmost refinement and dont check for conflicts
  */
 
-export class DefaultValidationGraphResolver implements ValidationGraphResolver {
+export class DefaultGraphResolver implements GraphResolver {
     graph = new PublishedFDOGraph()
     profileAttributes = new Set<PID>()
 
     constructor(private resolver: ResolveAdapter) {}
 
-    static resolveValidationGraph(
+    static resolveTransitiveClosure(
         resolver: ResolveAdapter,
         pid: PID,
     ): Promise<PublishedFDOGraph> {
-        const graphResolver = new DefaultValidationGraphResolver(resolver)
-        return graphResolver.resolveValidationGraph(pid)
+        const graphResolver = new DefaultGraphResolver(resolver)
+        return graphResolver.resolveTransitiveClosure(pid)
     }
 
     #used = false
-    async resolveValidationGraph(pid: PID): Promise<PublishedFDOGraph> {
+    async resolveTransitiveClosure(pid: PID): Promise<PublishedFDOGraph> {
         if (this.#used)
             throw new Error(
                 "This ValidationGraphResolver has been used before, construct a new one",
@@ -117,11 +118,32 @@ export class DefaultValidationGraphResolver implements ValidationGraphResolver {
             }
         }
 
-        const allAttributes = presentAttributes.union(this.profileAttributes)
+        const valuePIDs = new Set<PID>()
+        for (const value of rootRecord.asMap().values()) {
+            this.collectPIDsInValue(value, valuePIDs)
+        }
+        for (const valuePID of valuePIDs) {
+            const record = await this.fetchRecord(valuePID)
+            if (record) {
+                await this.handleReferencedRecord(valuePID)
+            }
+        }
 
-        for (const attributePID of allAttributes.values()) {
-            await this.fetchRecord(attributePID)
-            await this.handleAttribute(attributePID)
+        const handledAttributes = new Set<PID>()
+        let pendingAttributes = new Set(
+            presentAttributes.union(this.profileAttributes),
+        )
+        while (pendingAttributes.size > 0) {
+            for (const attributePID of pendingAttributes) {
+                handledAttributes.add(attributePID)
+                await this.fetchRecord(attributePID)
+                await this.handleAttribute(attributePID)
+            }
+            pendingAttributes = new Set(
+                [...this.profileAttributes].filter(
+                    (attributePID) => !handledAttributes.has(attributePID),
+                ),
+            )
         }
     }
 
@@ -143,18 +165,10 @@ export class DefaultValidationGraphResolver implements ValidationGraphResolver {
     protected addProfileAttributes(profile: CompleteFDORecord) {
         const attributes = profile.get(AttributeAttribute)
         if (attributes === undefined) return
-        for (const attribute of toArray(attributes)) {
-            if (typeof attribute === "string") {
-                if (this.profileAttributes.has(attribute)) {
-                    continue
-                }
-                this.profileAttributes.add(attribute)
-            } else {
-                if (this.profileAttributes.has(attribute.FDO_basic_attribute)) {
-                    continue
-                }
-                this.profileAttributes.add(attribute.FDO_basic_attribute)
-            }
+        const attributePIDs = new Set<PID>()
+        this.collectAttributePIDs(attributes, attributePIDs)
+        for (const attributePID of attributePIDs) {
+            this.profileAttributes.add(attributePID)
         }
     }
 
@@ -185,19 +199,10 @@ export class DefaultValidationGraphResolver implements ValidationGraphResolver {
         // Do it directly like this: record.get(AllowedAttributesInCombination) and do not check profile conformance
         const referencedRecords = new Set<PID>()
 
-        const allowedInCombination = attribute.get(
-            AllowedAttributeInCombinationAttribute,
+        this.collectReferencedRecords(
+            attribute.get(AllowedAttributeInCombinationAttribute),
+            referencedRecords,
         )
-        if (allowedInCombination !== undefined) {
-            for (const entry of toArray(allowedInCombination)) {
-                if (typeof entry === "string") {
-                    referencedRecords.add(entry)
-                } else {
-                    referencedRecords.add(entry.FDO_basic_attribute)
-                }
-            }
-        }
-
         this.collectReferencedRecords(
             attribute.get(AllowedAttributeInUnionAttribute),
             referencedRecords,
@@ -247,12 +252,48 @@ export class DefaultValidationGraphResolver implements ValidationGraphResolver {
     }
 
     protected collectReferencedRecords(
-        value: string | string[] | undefined,
+        value: unknown,
         target: Set<PID>,
     ): void {
         if (value === undefined) return
-        for (const recordPID of toArray(value)) {
-            target.add(recordPID)
+        this.collectAttributePIDs(value, target)
+    }
+
+    protected collectAttributePIDs(value: unknown, target: Set<PID>): void {
+        if (typeof value === "string") {
+            target.add(value)
+            return
+        }
+        if (Array.isArray(value)) {
+            for (const entry of value) {
+                this.collectAttributePIDs(entry, target)
+            }
+            return
+        }
+        if (value !== null && typeof value === "object") {
+            for (const [key, entry] of Object.entries(value)) {
+                if (key === BasicAttribute.name || key === BasicAttribute.pid) {
+                    this.collectAttributePIDs(entry, target)
+                }
+            }
+        }
+    }
+
+    protected collectPIDsInValue(value: unknown, target: Set<PID>): void {
+        if (typeof value === "string") {
+            target.add(value)
+            return
+        }
+        if (Array.isArray(value)) {
+            for (const entry of value) {
+                this.collectPIDsInValue(entry, target)
+            }
+            return
+        }
+        if (value !== null && typeof value === "object") {
+            for (const entry of Object.values(value)) {
+                this.collectPIDsInValue(entry, target)
+            }
         }
     }
 }

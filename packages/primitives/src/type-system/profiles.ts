@@ -27,7 +27,7 @@ import {
     WhitelistAttribute,
 } from "./attributes.js"
 import { Profile } from "../impl/Profile.js"
-import { Attribute } from "../impl/index.js"
+import { Attribute } from "../impl/Attribute.js"
 
 /**
  * This FDO defines the root profile. Any FDO must be valid against the root

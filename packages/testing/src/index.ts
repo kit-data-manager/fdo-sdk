@@ -1,9 +1,7 @@
 import { HandleNetResolver } from "@fdo-sdk/handle.net"
-import {
-    DefaultValidationGraphResolver,
-    DefaultValidator,
-} from "@fdo-sdk/validator"
+import { DefaultValidator } from "@fdo-sdk/validator"
 import { DefaultRecordConverter } from "@fdo-sdk/conversion"
+import { DefaultGraphResolver } from "@fdo-sdk/primitives"
 
 async function run() {
     const resolver = new HandleNetResolver()
@@ -12,7 +10,7 @@ async function run() {
     if (sdk) {
         console.time("Resolve validation graph")
         const validationGraph =
-            await DefaultValidationGraphResolver.resolveValidationGraph(
+            await DefaultGraphResolver.resolveTransitiveClosure(
                 resolver,
                 sdk.PID,
             )
