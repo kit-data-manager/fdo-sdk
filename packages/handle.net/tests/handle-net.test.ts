@@ -1,11 +1,66 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { isComplete } from "@fdo-sdk/primitives"
 import {
-    HandleNetResolver,
     type HandleNetFetch,
     type HandleNetFetchInit,
     type HandleNetFetchResponse,
+    HandleNetResolver,
 } from "../src/index.js"
+
+const sampleFDOTypeHandle = {
+    responseCode: 1,
+    handle: "21.11101/Type",
+    values: [
+        {
+            index: 1,
+            type: "21.11101/Type",
+            data: {
+                format: "string",
+                value: "21.11101/Profile",
+            },
+            ttl: 86400,
+            timestamp: "2026-11-05T08:55:12Z",
+        },
+        {
+            index: 2,
+            type: "21.11101/Profile",
+            data: { format: "string", value: "21.11101/AttributeDefAttrRef" },
+            ttl: 86400,
+            timestamp: "2026-11-05T08:55:12Z",
+        },
+        {
+            index: 3,
+            type: "21.11101/Data",
+            data: { format: "string", value: "self" },
+            ttl: 86400,
+            timestamp: "2026-11-05T08:55:12Z",
+        },
+        {
+            index: 4,
+            type: "21.11101/Name",
+            data: {
+                format: "string",
+                value: "FDO_Type",
+            },
+            ttl: 86400,
+            timestamp: "2026-11-05T08:55:12Z",
+        },
+        {
+            index: 100,
+            type: "HS_ADMIN",
+            data: {
+                format: "admin",
+                value: {
+                    handle: "0.NA/21.11155",
+                    index: 300,
+                    permissions: "111111111111",
+                },
+            },
+            ttl: 86400,
+            timestamp: "2026-11-05T08:55:12Z",
+        },
+    ],
+}
 
 const sampleHandle = {
     responseCode: 1,
@@ -124,22 +179,22 @@ describe("HandleNetResolver", () => {
             expect(record!.get("21.11101/Data")).toBeUndefined()
         })
 
-        it("keeps community attributes exactly as they are published", async () => {
+        it("resolves 0.FDO types via legacy PIDs transparently", async () => {
             const resolver = new HandleNetResolver({
-                fetch: respondingWith(sampleHandle),
+                fetch: respondingWith(sampleFDOTypeHandle),
             })
 
-            const record = await resolver.resolveRecord("21.11155/SDK")
+            const record = await resolver.resolveRecord("0.FDO/Type")
 
-            expect(record!.get("21.11155/AttributeDefHasName")).toBe(
-                "Stiftung Deutsche Kinemathek - Museum für Film und Fernsehen",
+            expect(record!.PID).toBe("0.FDO/Type")
+            expect(record!.get("0.FDO/Type")).toBe("0.FDO/Profile")
+            expect(record!.get("0.FDO/Profile")).toBe(
+                "0.FDO/AttributeDefAttrRef",
             )
-            expect(record!.get("21.11155/AttributeDefAgentType")).toBe(
-                "CorporateBody",
-            )
-            expect(record!.get("21.11155/AttributeDefSameAs")).toBe(
-                '{"21.11155/AttributeDefCategory":"avefi:ISILResource"}',
-            )
+            expect(record!.get("0.FDO/Data")).toBe("self")
+            expect(record!.get("21.11101/Type")).toBeUndefined()
+            expect(record!.get("21.11101/Profile")).toBeUndefined()
+            expect(record!.get("21.11101/Data")).toBeUndefined()
         })
 
         it("skips handle system values", async () => {
@@ -370,79 +425,6 @@ describe("HandleNetResolver", () => {
                 "https://handle.example.org/api/handles/21.11155%2FSDK",
             )
         })
-
-        it("supports replacing the attribute aliases", async () => {
-            const resolver = new HandleNetResolver({
-                fetch: respondingWith({
-                    responseCode: 1,
-                    handle: "0.EXAMPLE/record",
-                    values: [
-                        {
-                            type: "0.FDO/Type",
-                            data: { format: "string", value: "0.EXAMPLE/Type" },
-                        },
-                        {
-                            type: "0.FDO/Profile",
-                            data: {
-                                format: "string",
-                                value: "0.EXAMPLE/Profile",
-                            },
-                        },
-                        {
-                            type: "0.FDO/Data",
-                            data: { format: "string", value: "self" },
-                        },
-                        {
-                            type: "21.11155/AttributeDefHasName",
-                            data: { format: "string", value: "Alice" },
-                        },
-                    ],
-                }),
-                attributeAliases: {
-                    "21.11155/AttributeDefHasName": "0.EXAMPLE/name",
-                },
-            })
-
-            const record = await resolver.resolveRecord("0.EXAMPLE/record")
-
-            expect(record!.get("0.EXAMPLE/name")).toBe("Alice")
-            expect(record!.get("21.11155/AttributeDefHasName")).toBeUndefined()
-        })
-
-        it("keeps all attribute PIDs when the aliases are empty", async () => {
-            const resolver = new HandleNetResolver({
-                fetch: respondingWith({
-                    responseCode: 1,
-                    handle: "0.EXAMPLE/record",
-                    values: [
-                        {
-                            type: "0.FDO/Type",
-                            data: { format: "string", value: "0.EXAMPLE/Type" },
-                        },
-                        {
-                            type: "0.FDO/Profile",
-                            data: {
-                                format: "string",
-                                value: "0.EXAMPLE/Profile",
-                            },
-                        },
-                        {
-                            type: "0.FDO/Data",
-                            data: { format: "string", value: "self" },
-                        },
-                        {
-                            type: "21.11101/Name",
-                            data: { format: "string", value: "record" },
-                        },
-                    ],
-                }),
-                attributeAliases: {},
-            })
-
-            const record = await resolver.resolveRecord("0.EXAMPLE/record")
-
-            expect(record!.get("21.11101/Name")).toBe("record")
-        })
     })
 
     describe("response validation", () => {
@@ -586,40 +568,6 @@ describe("HandleNetResolver", () => {
             ).rejects.toThrow(/response code 3$/)
         })
 
-        it("skips values that are not attribute values", async () => {
-            const resolver = new HandleNetResolver({
-                fetch: respondingWith({
-                    responseCode: 1,
-                    handle: "0.EXAMPLE/record",
-                    values: [
-                        {
-                            type: "0.FDO/Type",
-                            data: { format: "string", value: "0.EXAMPLE/Type" },
-                        },
-                        {
-                            type: "0.FDO/Profile",
-                            data: {
-                                format: "string",
-                                value: "0.EXAMPLE/Profile",
-                            },
-                        },
-                        {
-                            type: "0.FDO/Data",
-                            data: { format: "string", value: "self" },
-                        },
-                        {
-                            type: "0.EXAMPLE/json",
-                            data: { format: "string", value: { nested: true } },
-                        },
-                    ],
-                }),
-            })
-
-            const record = await resolver.resolveRecord("0.EXAMPLE/record")
-
-            expect(record!.has("0.EXAMPLE/json")).toBe(false)
-        })
-
         it("accepts numeric and boolean attribute values", async () => {
             const resolver = new HandleNetResolver({
                 fetch: respondingWith({
@@ -658,6 +606,45 @@ describe("HandleNetResolver", () => {
             expect(record!.get("0.EXAMPLE/count")).toBe(3)
             expect(record!.get("0.EXAMPLE/flag")).toBe(true)
         })
+
+        it("accepts JSON values", async () => {
+            const resolver = new HandleNetResolver({
+                fetch: respondingWith({
+                    responseCode: 1,
+                    handle: "0.EXAMPLE/record",
+                    values: [
+                        {
+                            type: "0.FDO/Type",
+                            data: { format: "string", value: "0.EXAMPLE/Type" },
+                        },
+                        {
+                            type: "0.FDO/Profile",
+                            data: {
+                                format: "string",
+                                value: "0.EXAMPLE/Profile",
+                            },
+                        },
+                        {
+                            type: "0.FDO/Data",
+                            data: { format: "string", value: "self" },
+                        },
+                        {
+                            type: "0.EXAMPLE/json",
+                            data: {
+                                format: "string",
+                                value: '{"test":"success"}',
+                            },
+                        },
+                    ],
+                }),
+            })
+
+            const record = await resolver.resolveRecord("0.EXAMPLE/record")
+
+            expect(record!.get("0.EXAMPLE/json")).toStrictEqual({
+                test: "success",
+            })
+        })
     })
 
     describe("global fetch", () => {
@@ -682,6 +669,67 @@ describe("HandleNetResolver", () => {
             await expect(
                 resolver.resolveRecord("21.11155/SDK"),
             ).rejects.toThrow(/Failed to resolve handle 21.11155\/SDK/)
+        })
+    })
+
+    describe("caching", () => {
+        it("caches resolved records by PID", async () => {
+            let calls = 0
+            const resolver = new HandleNetResolver({
+                fetch: async (url, init) => {
+                    calls += 1
+                    return jsonResponse(sampleHandle)
+                },
+            })
+
+            const first = await resolver.resolveRecord("21.11155/SDK")
+            const second = await resolver.resolveRecord("21.11155/SDK")
+
+            expect(calls).toBe(1)
+            expect(first).toBe(second)
+        })
+
+        it("caches misses for unknown handles", async () => {
+            let calls = 0
+            const resolver = new HandleNetResolver({
+                fetch: async () => {
+                    calls += 1
+                    return jsonResponse(
+                        {
+                            responseCode: 100,
+                            handle: "21.11155/DOES_NOT_EXIST",
+                        },
+                        404,
+                    )
+                },
+            })
+
+            await expect(
+                resolver.resolveRecord("21.11155/DOES_NOT_EXIST"),
+            ).resolves.toBeUndefined()
+            await expect(
+                resolver.resolveRecord("21.11155/DOES_NOT_EXIST"),
+            ).resolves.toBeUndefined()
+
+            expect(calls).toBe(1)
+        })
+
+        it("keys the cache on the rewritten PID", async () => {
+            let requestedUrl: string | undefined
+            const resolver = new HandleNetResolver({
+                fetch: async (url) => {
+                    requestedUrl = url
+                    return jsonResponse(sampleFDOTypeHandle)
+                },
+            })
+
+            const first = await resolver.resolveRecord("0.FDO/Type")
+            const second = await resolver.resolveRecord("0.FDO/Type")
+
+            expect(requestedUrl).toBe(
+                "https://hdl.handle.net/api/handles/21.11101%2FType",
+            )
+            expect(first).toBe(second)
         })
     })
 })

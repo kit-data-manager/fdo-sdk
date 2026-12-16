@@ -1,5 +1,3 @@
-import type { PID } from "@fdo-sdk/primitives"
-
 /**
  * The subset of a `fetch` response that the handle resolver uses. Declared
  * here instead of relying on the DOM or Node.js types so that the package can
@@ -40,14 +38,4 @@ export interface HandleNetResolverOptions {
      * global `fetch`.
      */
     fetch?: HandleNetFetch
-
-    /**
-     * Attribute PIDs that are rewritten when a handle is converted to an FDO
-     * record. Defaults to translating the FDO attributes of the legacy
-     * `21.11101` handle namespace to their `0.FDO` equivalents.
-     *
-     * Supplying a map replaces the defaults; pass an empty object to keep all
-     * attribute PIDs exactly as they appear in the handle.
-     */
-    attributeAliases?: Readonly<Record<PID, PID>>
 }

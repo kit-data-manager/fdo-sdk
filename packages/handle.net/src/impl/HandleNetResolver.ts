@@ -1,7 +1,8 @@
+import type { AttributeType, NestedAttributeType } from "@fdo-sdk/primitives"
 import {
+    type CompleteFDORecord,
     DefaultFDORecord,
     isComplete,
-    type CompleteFDORecord,
     type PID,
     type ResolveAdapter,
 } from "@fdo-sdk/primitives"
@@ -18,14 +19,15 @@ const DEFAULT_BASE_URL = "https://hdl.handle.net/api/handles"
  * `0.FDO` namespace used by this SDK. Handles published against the current
  * specification already use `0.FDO` PIDs and are left untouched.
  */
-const DEFAULT_ATTRIBUTE_ALIASES: Readonly<Record<PID, PID>> = {
-    "21.11101/Type": "0.FDO/Type",
-    "21.11101/Profile": "0.FDO/Profile",
-    "21.11101/Data": "0.FDO/Data",
-    "21.11101/DataAsSelf": "0.FDO/DataAsSelf",
-    "21.11101/DataAsAttrRef": "0.FDO/DataAsAttrRef",
-    "21.11101/Metadata": "0.FDO/Metadata",
+const PREFIX_REWRITES: Readonly<Record<PID, PID>> = {
+    "21.11101": "0.FDO",
 }
+
+const RESOLVE_PREFIX_REWRITES: Readonly<Record<PID, PID>> = {
+    "0.FDO": "21.11101",
+}
+
+const HANDLE_PID_REGEX = /[A-Za-z0-9-_]+\.[A-Za-z0-9-_]+\/[A-Za-z0-9-_]+/
 
 /**
  * A value of the handle API. Only the fields relevant for FDO records are
@@ -45,8 +47,6 @@ interface HandleApiResponse {
     readonly values?: readonly HandleApiValue[]
 }
 
-type AttributeValue = string | number | boolean
-
 /**
  * Resolves FDO Records from the handle API.
  *
@@ -57,11 +57,10 @@ type AttributeValue = string | number | boolean
  * system values such as `HS_ADMIN` and `HS_PUBKEY` are not part of the FDO
  * record and are skipped.
  *
- * Handles from the legacy `21.11101` FDO namespace are normalized to the
- * `0.FDO` attributes used by this SDK (see
- * {@link HandleNetResolverOptions.attributeAliases}), so a record resolved
+ * ⚠️ Handles from the legacy `21.11101` FDO namespace are normalized to the
+ * `0.FDO` attributes used by this SDK, so a record resolved
  * from `21.11155/SDK` reports its type, profile and data through
- * `0.FDO/Type`, `0.FDO/Profile` and `0.FDO/Data`.
+ * `0.FDO/Type`, `0.FDO/Profile` and `0.FDO/Data`. TODO: change
  *
  * ```ts
  * const resolver = new HandleNetResolver()
@@ -71,16 +70,11 @@ type AttributeValue = string | number | boolean
 export class HandleNetResolver implements ResolveAdapter {
     private readonly baseUrl: string
     private readonly fetchImpl: HandleNetFetch
-    private readonly attributeAliases: ReadonlyMap<PID, PID>
+    private readonly cache = new Map<PID, CompleteFDORecord | undefined>()
 
     constructor(options: HandleNetResolverOptions = {}) {
         this.baseUrl = (options.baseUrl ?? DEFAULT_BASE_URL).replace(/\/+$/, "")
         this.fetchImpl = options.fetch ?? defaultFetch
-        this.attributeAliases = new Map(
-            Object.entries(
-                options.attributeAliases ?? DEFAULT_ATTRIBUTE_ALIASES,
-            ),
-        )
     }
 
     /**
@@ -89,12 +83,23 @@ export class HandleNetResolver implements ResolveAdapter {
      * Returns `undefined` when the handle does not exist. Throws when the
      * handle API cannot be reached, answers with an unexpected response code,
      * or when the handle exists but does not describe a complete FDO record.
+     *
+     * ⚠️ Handles from  the `0.FDO` namespace are currently being resolved as
+     * requests to the `21.11101` namespace. TODO: change
      */
     async resolveRecord(
-        recordPID: PID,
+        _recordPID: PID,
     ): Promise<CompleteFDORecord | undefined> {
+        const recordPID = rewritePrefix(_recordPID, RESOLVE_PREFIX_REWRITES)
+        if (this.cache.has(recordPID)) {
+            return this.cache.get(recordPID)
+        }
+
         const response = await this.fetchRecord(recordPID)
-        if (response === undefined) return undefined
+        if (response === undefined) {
+            this.cache.set(recordPID, undefined)
+            return undefined
+        }
 
         const record = this.toFDORecord(response, recordPID)
         if (!isComplete(record)) {
@@ -102,6 +107,7 @@ export class HandleNetResolver implements ResolveAdapter {
                 `Handle ${recordPID} does not describe a complete FDO record: expected 0.FDO/Type, 0.FDO/Profile and 0.FDO/Data attributes`,
             )
         }
+        this.cache.set(recordPID, record)
         return record
     }
 
@@ -160,8 +166,10 @@ export class HandleNetResolver implements ResolveAdapter {
         response: HandleApiResponse,
         requestedPID: PID,
     ): DefaultFDORecord {
-        const record = new DefaultFDORecord(response.handle ?? requestedPID)
-        const valuesByAttribute = new Map<PID, AttributeValue[]>()
+        const record = new DefaultFDORecord(
+            rewritePrefix(response.handle ?? requestedPID, PREFIX_REWRITES),
+        )
+        const valuesByAttribute = new Map<PID, AttributeType[]>()
 
         for (const value of response.values ?? []) {
             // Handle system values (HS_ADMIN, HS_PUBKEY, ...) have type names
@@ -169,10 +177,22 @@ export class HandleNetResolver implements ResolveAdapter {
             if (!value.type.includes("/")) continue
             if (!isAttributeValue(value.data.value)) continue
 
-            const attribute =
-                this.attributeAliases.get(value.type) ?? value.type
+            const attribute = rewritePrefix(value.type, PREFIX_REWRITES)
             const values = valuesByAttribute.get(attribute) ?? []
-            values.push(value.data.value)
+
+            let converted =
+                typeof value.data.value === "string"
+                    ? tryAsJSON(value.data.value)
+                    : value.data.value
+            if (
+                typeof converted === "string" &&
+                HANDLE_PID_REGEX.test(converted)
+            ) {
+                // This looks like a PID reference, rewrite it too
+                converted = rewritePrefix(converted, PREFIX_REWRITES)
+            }
+            values.push(converted)
+
             valuesByAttribute.set(attribute, values)
         }
 
@@ -187,6 +207,31 @@ export class HandleNetResolver implements ResolveAdapter {
     }
 }
 
+/**
+ * Rewrites the prefix of the PID if a rewrite is defined in the rewrites param
+ * @param pid
+ * @param rewrites pass e.g. {@link PREFIX_REWRITES}
+ */
+function rewritePrefix(pid: PID, rewrites: Record<PID, PID>) {
+    const split = pid.split("/")
+    if (split.length <= 1) return pid
+    const prefix = split[0]!
+    const suffix = split.slice(1).join("/")
+    if (prefix in rewrites) {
+        return rewrites[prefix] + "/" + suffix
+    } else return pid
+}
+
+function tryAsJSON(
+    value: string,
+): string | Record<string, NestedAttributeType> {
+    try {
+        return JSON.parse(value as string)
+    } catch {
+        return value
+    }
+}
+
 const defaultFetch: HandleNetFetch = (url, init) => {
     const fetchImpl = globalThis.fetch
     if (typeof fetchImpl !== "function") {
@@ -197,11 +242,12 @@ const defaultFetch: HandleNetFetch = (url, init) => {
     return fetchImpl(url, init)
 }
 
-function isAttributeValue(value: unknown): value is AttributeValue {
+function isAttributeValue(value: unknown): value is AttributeType {
     return (
         typeof value === "string" ||
         typeof value === "number" ||
-        typeof value === "boolean"
+        typeof value === "boolean" ||
+        (typeof value === "object" && value !== null)
     )
 }
 

@@ -1,4 +1,5 @@
-import { Attribute } from "../impl/index.js"
+//                        v--------------------v Do not shorten! Will lead to cyclic imports!
+import { Attribute } from "../impl/Attribute.js"
 
 //
 // Attributes of the root profile
@@ -203,7 +204,10 @@ export const RefinedAttribute = Attribute.makeCombination({
     description:
         "An attribute that is refined in a new context. The value is a combination of an attribute and a localized cardinality adapted to the new context.",
     cardinality: "0..*",
-    allowedAttributesInCombination: [BasicAttribute, CardinalityAttribute],
+    allowedAttributesInCombination: [
+        Attribute.makeRefined(BasicAttribute, "1..1"),
+        CardinalityAttribute,
+    ],
 })
 
 export const AllowedAttributeInCombinationAttribute = Attribute.makeUnion({

@@ -1,15 +1,15 @@
 import type {
-    AttributeType,
     AttributeDef,
     AttributeDefAttrRef,
+    AttributeDefBase,
     AttributeDefCombination,
     AttributeDefProfileRef,
     AttributeDefSyntax,
     AttributeDefUnion,
     AttributeDefVocabularyRef,
+    AttributeType,
     AttrsToObj,
     CardinalityType,
-    AttributeDefBase,
 } from "../interfaces/index.js"
 import type { Simplify } from "../types.js"
 
@@ -40,7 +40,8 @@ export const Attribute = {
         N extends string,
         Cardinality extends CardinalityType,
         PrimitiveType extends "string" | "number" | "integer" | "boolean",
-        Whitelist extends string | string[] | undefined = undefined,
+        const Whitelist extends string | readonly string[] | undefined =
+            undefined,
     >(
         details: Simplify<
             Omit<

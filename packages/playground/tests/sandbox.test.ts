@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest"
 import { TransformError, transformSource } from "../src/runner/transform.js"
-import { runScript, type ConsoleEntry } from "../src/runner/sandbox.js"
+import { type ConsoleEntry, runScript } from "../src/runner/sandbox.js"
 import { PlaygroundBackend } from "../src/runner/playground-backend.js"
 import type { GraphSnapshot } from "../src/runner/snapshot.js"
 
@@ -102,13 +102,13 @@ describe("runScript", () => {
     it("runs user code and captures console output", async () => {
         PlaygroundBackend.resetStore()
         const outcome = await runScript(
-            'import { keep } from "@fdo-sdk/primitives"\nconsole.log("value:", keep())',
+            'import { keep } from "@fdo-sdk/primitives"\nconsole.log("value:", typeof keep().mark)',
         )
 
         expect(outcome.error).toBeNull()
         expect(outcome.console).toHaveLength(1)
         expect(outcome.console[0]!.level).toBe("log")
-        expect(outcome.console[0]!.text).toContain('"mark": "keep"')
+        expect(outcome.console[0]!.text).toContain("value: symbol")
     })
 
     it("maps runtime errors back to user source lines", async () => {

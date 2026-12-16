@@ -20,6 +20,8 @@
         "vitest": "^4.1.10"
     },
     "dependencies": {
+        "@fdo-sdk/conversion": "workspace:*",
+        "@fdo-sdk/handle.net": "workspace:*",
         "@fdo-sdk/primitives": "workspace:*"
     },
     "exports": {

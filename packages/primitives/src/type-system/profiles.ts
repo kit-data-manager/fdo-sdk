@@ -27,6 +27,7 @@ import {
     WhitelistAttribute,
 } from "./attributes.js"
 import { Profile } from "../impl/Profile.js"
+import { Attribute } from "../impl/index.js"
 
 /**
  * This FDO defines the root profile. Any FDO must be valid against the root
@@ -176,7 +177,10 @@ export const AttributeDefUnionProfile = Profile.makeExtends(
 export const AttributeDefVocabularyRefProfile = Profile.makeExtends(
     {
         pid: "0.FDO/AttributeDefVocabularyRef",
-        attributes: [ImportVocabularyAttribute, SPARQLCheckAttribute],
+        attributes: [
+            Attribute.makeRefined(ImportVocabularyAttribute, "1..1"),
+            SPARQLCheckAttribute,
+        ],
         name: "FDO_attribute_definition_profile_for_external_vocabulary_referencing",
         description:
             "This profile is the template to define a new attribute that uses the external vocabulary referencing mechanism.",

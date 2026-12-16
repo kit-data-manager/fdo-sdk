@@ -1,8 +1,13 @@
 import type {
+    AttributeDef,
+    AttributeType,
+    AttrTypeWithCardinality,
+    CardinalityType,
+    CompleteFDORecord,
+    DefaultAttributeDef,
+    DefaultProfileDef,
     FDORecord,
     IdentifiableFDORecord,
-    CompleteFDORecord,
-    DefaultProfileDef,
 } from "../interfaces/index.js"
 import {
     type ExtractMandatoryAttrNames,
@@ -18,13 +23,6 @@ import {
 } from "../types.js"
 import { isComplete, toArray } from "../utils.js"
 import { isKeep, isReference, isSkip } from "./markers.js"
-import type {
-    AttributeType,
-    AttributeDef,
-    AttrTypeWithCardinality,
-    CardinalityType,
-    DefaultAttributeDef,
-} from "../interfaces/index.js"
 import {
     DataAttribute,
     ProfileAttribute,
@@ -173,9 +171,17 @@ export class DefaultFDORecord<
             AttrTypeWithCardinality<DefaultAttributeDef>
         >()
         for (const [attributeName, value] of Object.entries(attributes)) {
+            if (value === undefined) continue
+
             const attribute = profile.attributes.find(
                 (attr) => attr.name === attributeName,
-            )!
+            )
+
+            if (!attribute) {
+                throw new Error(
+                    `Unable to find definition of attribute with name ${attributeName} in profile ${profile.name} (PID: ${profile.pid})`,
+                )
+            }
 
             if (isKeep(value)) {
                 const existingValue = this.get(attribute)
@@ -188,13 +194,11 @@ export class DefaultFDORecord<
                 // continue
             } else if (isReference(value)) {
                 this.addReferenceDirect(attribute.pid, value.ref)
-            } else if (
-                Array.isArray(value) &&
-                value.some((element) => isReference(element))
-            ) {
+            } else if (Array.isArray(value)) {
                 const references: ReferenceMarker[] = []
                 const primitives: AttributeType[] = []
                 for (const element of value) {
+                    if (element === undefined) continue
                     if (isReference(element)) {
                         references.push(element)
                     } else {
@@ -206,22 +210,18 @@ export class DefaultFDORecord<
                     this.addReferenceDirect(attribute.pid, reference.ref)
                 }
 
-                mapped.set(attribute.pid, primitives)
-            } else {
-                if (
-                    (Array.isArray(value) &&
-                        value.some((element) => typeof element === "object")) ||
-                    (typeof value === "object" && !Array.isArray(value))
-                ) {
-                    throw new Error(
-                        `addProfile contains illegal value of type object on attribute ${attributeName}. ${this.getDebugIdentifier()}`,
-                    )
+                if (primitives.length > 0) {
+                    if (primitives.length === 1) {
+                        mapped.set(
+                            attribute.pid,
+                            primitives.find(() => true)!,
+                        )
+                    } else {
+                        mapped.set(attribute.pid, primitives)
+                    }
                 }
-
-                mapped.set(
-                    attribute.pid,
-                    value as AttrTypeWithCardinality<DefaultAttributeDef>,
-                )
+            } else {
+                mapped.set(attribute.pid, value)
             }
         }
         this.addMap(mapped)

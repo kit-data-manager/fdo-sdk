@@ -21,7 +21,6 @@ export type NestedAttributeType =
     | string
     | number
     | boolean
-    | null
     | NestedAttributeType[]
     | { [key: string]: NestedAttributeType }
 
@@ -34,7 +33,7 @@ export type AnyAttributeDef =
           string,
           CardinalityType,
           PrimitiveTypes,
-          string | string[] | undefined
+          string | readonly string[] | undefined
       >
     | AttributeDefProfileRef<string, CardinalityType>
     | AttributeDefAttrRef<string, CardinalityType>
@@ -60,8 +59,8 @@ export interface AttributeDef<
     readonly pid: PID
     readonly name: N
     readonly cardinality: Cardinality
-    readonly description?: string | string[]
-    readonly validationStrategyForCombination?: "anyof" | "allof"
+    readonly description?: string | string[] | undefined
+    readonly validationStrategyForCombination?: "anyof" | "allof" | undefined
 }
 
 /**
@@ -112,8 +111,8 @@ type SyntaxValueType<PrimitiveType extends PrimitiveTypes, Whitelist> = [
     Whitelist,
 ] extends [undefined] // only undefined extends undefined
     ? PrimitiveValue<PrimitiveType>
-    : Whitelist extends string | string[]
-      ? Whitelist extends string[]
+    : Whitelist extends string | readonly string[]
+      ? Whitelist extends readonly string[]
           ? Whitelist[number]
           : Whitelist
       : PrimitiveValue<PrimitiveType>
@@ -129,7 +128,7 @@ export interface AttributeDefSyntax<
     N extends string,
     Cardinality extends CardinalityType,
     PrimitiveType extends PrimitiveTypes,
-    Whitelist extends string | string[] | undefined = undefined,
+    Whitelist extends string | readonly string[] | undefined = undefined,
 > extends AttributeDef<
     N,
     SyntaxValueType<PrimitiveType, Whitelist>,
@@ -137,10 +136,11 @@ export interface AttributeDefSyntax<
 > {
     readonly defType: "syntax"
     readonly primitiveDataType: PrimitiveType
-    readonly regex?: string
-    readonly numericInterval?: `${"[" | "("}${number}, ${number}${"]" | ")"}`
-    readonly whitelist?: Whitelist
-    readonly blacklist?: string | string[]
+    readonly regex?: string | undefined
+    readonly numericInterval?:
+        `${"[" | "("}${number}, ${number}${"]" | ")"}` | undefined
+    readonly whitelist?: Whitelist | undefined
+    readonly blacklist?: string | string[] | undefined
 }
 
 /**
@@ -153,7 +153,7 @@ export interface AttributeDefProfileRef<
     Cardinality extends CardinalityType,
 > extends AttributeDef<N, string, Cardinality> {
     readonly defType: "profileRef"
-    readonly allowedProfiles?: string | string[]
+    readonly allowedProfiles?: string | string[] | undefined
 }
 
 /**
@@ -166,8 +166,8 @@ export interface AttributeDefAttrRef<
     Cardinality extends CardinalityType,
 > extends AttributeDef<N, string, Cardinality> {
     readonly defType: "attrRef"
-    readonly allowedAttributes?: string | string[]
-    readonly allowedPlainNames?: string | string[]
+    readonly allowedAttributes?: string | string[] | undefined
+    readonly allowedPlainNames?: string | string[] | undefined
 }
 
 /**
@@ -187,7 +187,7 @@ export interface AttributeDefCombination<
         Record<string, AttributeType | AttributeType[]>,
 > extends AttributeDef<N, Type, Cardinality> {
     readonly defType: "combination"
-    readonly allowedAttributesInCombination?: AttributesInComb
+    readonly allowedAttributesInCombination?: AttributesInComb | undefined
 }
 
 /**
@@ -206,7 +206,7 @@ export interface AttributeDefUnion<
     Type extends AttributeType = AttributesInUnion[number]["~type"],
 > extends AttributeDef<N, Type, Cardinality> {
     readonly defType: "union"
-    readonly allowedAttributesInUnion?: AttributesInUnion
+    readonly allowedAttributesInUnion?: AttributesInUnion | undefined
 }
 
 /**
@@ -219,7 +219,7 @@ export interface AttributeDefVocabularyRef<
 > extends AttributeDef<N, string, Cardinality> {
     readonly defType: "vocabulary"
     readonly importVocabulary: PID
-    readonly SPARQLCheck?: string
+    readonly SPARQLCheck?: string | undefined
 }
 
 type RequiredAttr<A> = A extends OptionalAttr<A> ? never : A
@@ -290,5 +290,5 @@ export type AttrsToObj<
         Attribute in
             | OptionalAttr<AttributeList[number]>
             | RootAttrType<AttributeList[number]> as Attribute["name"]
-    ]+?: AttrTypeWithCardinality<Attribute>
+    ]+?: AttrTypeWithCardinality<Attribute> | undefined
 }

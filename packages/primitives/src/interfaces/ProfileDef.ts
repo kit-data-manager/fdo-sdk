@@ -21,7 +21,7 @@ export interface ProfileDef<Attributes extends readonly DefaultAttributeDef[]> {
      * Instead, all attributes inherited from extended profiles must be
      * explicitly placed in {@link attributes}.
      */
-    extends?: PID | PID[]
-    description?: string | string[]
-    denyAdditionalAttributes?: boolean
+    extends?: PID | PID[] | undefined
+    description?: string | string[] | undefined
+    denyAdditionalAttributes?: boolean | undefined
 }

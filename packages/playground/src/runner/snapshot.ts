@@ -1,5 +1,5 @@
 import type {
-    AttributeAnyType,
+    AttributeType,
     ReadOnlyFDOGraph,
     ReadOnlyFDORecord,
     ReferenceDeclaration,
@@ -7,7 +7,7 @@ import type {
 
 export type AttributeSnapshot = {
     pid: string
-    value: AttributeAnyType | AttributeAnyType[]
+    value: AttributeType | AttributeType[]
 }
 
 export type ReferenceSnapshot = {

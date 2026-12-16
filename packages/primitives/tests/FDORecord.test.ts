@@ -1,23 +1,21 @@
-import { describe, it, expect, expectTypeOf } from "vitest"
+import { describe, expect, expectTypeOf, it } from "vitest"
 import {
+    assertIsComplete,
     Attribute,
-    type FDORecord,
-    type LocalFDORecord,
-    keep,
-    reference,
-    referenceBidi,
-    skip,
+    DataAttribute,
     DefaultFDORecord,
     DefaultLocalFDORecord,
-    assertIsComplete,
-} from "../src/index.js"
-import {
-    DataAttribute,
+    type FDORecord,
+    keep,
+    type LocalFDORecord,
+    Profile,
     ProfileAttribute,
+    reference,
+    referenceBidi,
+    RootProfile,
+    skip,
     TypeAttribute,
-} from "../src/type-system/attributes.js"
-import { RootProfile } from "../src/type-system/profiles.js"
-import { Profile } from "../src/impl/Profile.js"
+} from "../src/index.js"
 
 const baseAttr = Attribute.makeBase({
     name: "base",
@@ -690,20 +688,6 @@ describe("FDORecord (via DefaultLocalFDORecord)", () => {
             expect(r.getType()).toBe(TypeAttribute.pid)
             expect(r.getData()).toBe("self")
             expect(r.getProfile()).toContain(RootProfile.pid)
-        })
-
-        it("catches invalid objects in the addProfile call", () => {
-            const r: FDORecord = new DefaultLocalFDORecord("LOCAL/1")
-            expect(() =>
-                r.addProfile(RootProfile, {
-                    FDO_type: TypeAttribute.pid,
-                    FDO_profile: RootProfile.pid,
-                    // @ts-ignore
-                    FDO_data: { mark: "Breaking" },
-                }),
-            ).toThrow(
-                /addProfile contains illegal value of type object on attribute/,
-            )
         })
 
         it("adds the profile attribute and all defined attributes to the ensured attributes", () => {

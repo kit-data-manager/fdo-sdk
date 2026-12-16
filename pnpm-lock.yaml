@@ -204,13 +204,11 @@ importers:
         version: 4.1.10(@types/node@26.2.0)(@vitest/coverage-v8@4.1.10)(vite@7.3.7(@types/node@26.2.0)(lightningcss@1.33.0)(yaml@2.9.0))
 
   packages/conversion:
-    devDependencies:
+    dependencies:
       '@fdo-sdk/primitives':
         specifier: workspace:*
         version: link:../primitives
-      '@fdo-sdk/validator':
-        specifier: workspace:*
-        version: link:../validator
+    devDependencies:
       '@types/node':
         specifier: ^26.2.0
         version: 26.2.0
@@ -411,8 +409,39 @@ importers:
         specifier: ^4.1.10
         version: 4.1.10(@types/node@26.2.0)(@vitest/coverage-v8@4.1.10)(vite@7.3.7(@types/node@26.2.0)(lightningcss@1.33.0)(yaml@2.9.0))
 
+  packages/testing:
+    dependencies:
+      '@fdo-sdk/handle.net':
+        specifier: workspace:*
+        version: link:../handle.net
+      '@fdo-sdk/primitives':
+        specifier: workspace:*
+        version: link:../primitives
+    devDependencies:
+      '@types/node':
+        specifier: ^26.2.0
+        version: 26.2.0
+      '@vitest/coverage-v8':
+        specifier: 4.1.10
+        version: 4.1.10(vitest@4.1.10)
+      tsdown:
+        specifier: ^0.22.14
+        version: 0.22.14(typescript@6.0.3)
+      typescript:
+        specifier: ^6.0.3
+        version: 6.0.3
+      vitest:
+        specifier: ^4.1.10
+        version: 4.1.10(@types/node@26.2.0)(@vitest/coverage-v8@4.1.10)(vite@7.3.7(@types/node@26.2.0)(lightningcss@1.33.0)(yaml@2.9.0))
+
   packages/validator:
     dependencies:
+      '@fdo-sdk/conversion':
+        specifier: workspace:*
+        version: link:../conversion
+      '@fdo-sdk/handle.net':
+        specifier: workspace:*
+        version: link:../handle.net
       '@fdo-sdk/primitives':
         specifier: workspace:*
         version: link:../primitives
@@ -2142,6 +2171,7 @@ packages:
   dts-resolver@3.0.0:
     resolution: {integrity: sha512-1T1f+z+4tl9XD+m+0HBgWoL/nm0bOIffyWaUuUSBlFg/86IWvfx+wjNaO/ybU0AJzG9/Mi5hBUgGV6zCmWEN7Q==}
     engines: {node: ^22.18.0 || >=24.0.0}
+    deprecated: 'Deprecated: oxc-resolver now has a built-in .d.ts resolver. Use ResolverFactory#resolveDtsSync from oxc-resolver >= 11.25.0 instead. See https://github.com/sxzz/dts-resolver#migration'
     peerDependencies:
       oxc-resolver: '>=11.0.0'
     peerDependenciesMeta:

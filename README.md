@@ -1,5 +1,7 @@
 # ⚠️ Internal Testing - not ready for use
 
+⚠️ Currently the prefix `21.11101/*` is used in the handle.net resolver instead of `0.FDO/*`
+
 # FDO SDK
 
 A TypeScript SDK for creating, publishing and resolving **FDO Records**

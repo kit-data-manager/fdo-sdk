@@ -6,28 +6,33 @@ import type {
     AttributeDefUnion,
     AttributeDefVocabularyRef,
     CardinalityType,
+    CompleteFDORecord,
     DefaultAttributeDef,
     PID,
     ProfileDef,
+    ReadOnlyFDOGraph,
     ReadOnlyFDORecord,
-    ReferenceMarker,
+    ResolveAdapter,
 } from "@fdo-sdk/primitives"
 import {
     DataAttribute,
     ProfileAttribute,
     TypeAttribute,
 } from "@fdo-sdk/primitives"
+import {
+    DefaultRecordConverter,
+    type RecordConverter,
+} from "@fdo-sdk/conversion"
+import { HandleNetResolver } from "@fdo-sdk/handle.net"
+import type { ValidationGraphResolver, Validator } from "../interfaces/index.js"
 import type {
-    AttributeCollection,
     NumericInterval,
-    ProfileCollection,
     ValidationCode,
     ValidationDiagnostic,
     ValidationSeverity,
 } from "../types.js"
-import type { Validator } from "../interfaces/index.js"
 import { parseNumericInterval } from "../utils.js"
-import type { ResolveAdapter } from "@fdo-sdk/primitives"
+import { DefaultValidationGraphResolver } from "./DefaultValidationGraphResolver.js"
 
 type SyntaxDef = AttributeDefSyntax<
     string,
@@ -61,54 +66,49 @@ const ROOT_ATTRIBUTE_PIDS: ReadonlySet<PID> = new Set([
 ])
 
 /**
- * {@link Validator} implementation backed by two registries of profiles and
- * attribute definitions. Profiles are registered by PID and looked up through
- * the record's `0.FDO/Profile` attribute.
+ * {@link Validator} implementation that resolves all profiles and attribute
+ * definitions through a validation graph instead of using registries.
+ *
+ * The default uses the handle.net resolver as its {@link ResolveAdapter};
+ * pass a different adapter or a custom {@link ValidationGraphResolver} to
+ * validate against another backend. Adapters are wrapped in a fresh
+ * {@link DefaultValidationGraphResolver} for every validation; a custom graph
+ * resolver is used as given and manages its own lifecycle.
  */
 export class DefaultValidator implements Validator {
-    readonly #profiles = new Map<
-        PID,
-        ProfileDef<readonly DefaultAttributeDef[]>
-    >()
-    readonly #attributes = new Map<PID, DefaultAttributeDef>()
+    readonly #adapter: ResolveAdapter | null
+    readonly #graphResolver: ValidationGraphResolver | null
+    readonly #converter: RecordConverter
 
-    #autoResolver: ResolveAdapter | null = null
-
-    autoResolve(resolver: ResolveAdapter): this {
-        this.#autoResolver = resolver
-        return this
-    }
-
-    registerProfile(profile: ProfileDef<readonly DefaultAttributeDef[]>): this {
-        this.#profiles.set(profile.pid, profile)
-        for (const attribute of profile.attributes) {
-            this.registerAttribute(attribute)
+    constructor(
+        resolverOrGraphResolver?: ResolveAdapter | ValidationGraphResolver,
+        converter: RecordConverter = new DefaultRecordConverter(),
+    ) {
+        if (resolverOrGraphResolver === undefined) {
+            this.#adapter = new HandleNetResolver()
+            this.#graphResolver = null
+        } else if (isValidationGraphResolver(resolverOrGraphResolver)) {
+            this.#graphResolver = resolverOrGraphResolver
+            this.#adapter = null
+        } else {
+            this.#adapter = resolverOrGraphResolver
+            this.#graphResolver = null
         }
-        return this
+        this.#converter = converter
     }
 
-    registerAttribute(attribute: DefaultAttributeDef): this {
-        this.#attributes.set(attribute.pid, attribute)
-        return this
-    }
-
-    registerProfiles(profiles: ProfileCollection): this {
-        for (const profile of collectionValues(profiles)) {
-            this.registerProfile(profile)
+    async validate(record: ReadOnlyFDORecord): Promise<ValidationDiagnostic[]> {
+        if (record.PID === undefined) {
+            throw new Error(
+                "Cannot validate a record without a PID: the validation graph is resolved through the record PID",
+            )
         }
-        return this
-    }
 
-    registerAttributes(attributes: AttributeCollection): this {
-        for (const attribute of collectionValues(attributes)) {
-            this.registerAttribute(attribute)
-        }
-        return this
-    }
+        const graph = await this.#resolveGraph(record.PID)
 
-    validateRecord(record: ReadOnlyFDORecord): ValidationDiagnostic[] {
         const problems: ValidationDiagnostic[] = []
         const declaredProfiles = declaredProfilePids(record.getProfile())
+        const attributes = record.getAll()
 
         if (declaredProfiles.length === 0) {
             problems.push({
@@ -120,42 +120,75 @@ export class DefaultValidator implements Validator {
             })
         }
 
-        const attributes = record.getAll()
+        const definitions = new Map<PID, DefaultAttributeDef>()
         for (const profilePid of declaredProfiles) {
-            const profile = this.#profiles.get(profilePid)
-            if (profile === undefined) {
+            const profileRecord = graph.getRecord(profilePid)
+            if (profileRecord === undefined) {
                 problems.push({
                     severity: "warning",
                     code: "unknown-profile",
                     attribute: ProfileAttribute.pid,
-                    message: `profile ${profilePid} is not registered`,
+                    message: `profile ${profilePid} is not part of the resolved validation graph`,
                 })
                 continue
             }
+            if (!this.#converter.isProfileDefRecord(profileRecord)) {
+                problems.push({
+                    severity: "warning",
+                    code: "unknown-profile",
+                    attribute: ProfileAttribute.pid,
+                    message: `profile ${profilePid} does not conform to the 0.FDO/ProfileDef profile in the resolved validation graph`,
+                })
+                continue
+            }
+            const profile = this.#converter.recordToProfile(
+                profileRecord,
+                graph,
+            )
             validateProfile(attributes, profile, problems)
+            for (const def of profile.attributes) {
+                definitions.set(def.pid, def)
+            }
         }
 
-        problems.push(...this.validateAttributes(record))
-        return problems
-    }
-
-    validateAttributes(record: ReadOnlyFDORecord): ValidationDiagnostic[] {
-        const problems: ValidationDiagnostic[] = []
-        for (const [pid, value] of record.getAll()) {
-            if (pid === ProfileAttribute.pid) continue
-            const definition = this.#attributes.get(pid)
+        for (const [pid, value] of attributes) {
+            if (ROOT_ATTRIBUTE_PIDS.has(pid)) continue
+            const definition =
+                definitions.get(pid) ?? this.#attributeDefinition(pid, graph)
             if (definition === undefined) {
                 problems.push({
                     severity: "warning",
                     code: "unknown-attribute",
                     attribute: pid,
-                    message: `attribute ${pid} is not registered`,
+                    message: `attribute ${pid} has no definition in the resolved validation graph`,
                 })
                 continue
             }
             validateValue(record, definition, value, problems)
         }
+
         return problems
+    }
+
+    #attributeDefinition(
+        pid: PID,
+        graph: ReadOnlyFDOGraph<CompleteFDORecord>,
+    ): DefaultAttributeDef | undefined {
+        const record = graph.getRecord(pid)
+        if (record === undefined) return undefined
+        if (!this.#converter.isAttributeDefRecord(record)) return undefined
+        return this.#converter.recordToAttribute(record, graph)
+    }
+
+    async #resolveGraph(
+        pid: PID,
+    ): Promise<ReadOnlyFDOGraph<CompleteFDORecord>> {
+        if (this.#graphResolver !== null) {
+            return this.#graphResolver.resolveValidationGraph(pid)
+        }
+        return new DefaultValidationGraphResolver(
+            this.#adapter!,
+        ).resolveValidationGraph(pid)
     }
 }
 
@@ -248,7 +281,7 @@ function entryProblems(
         return []
     }
     // base attributes
-    if (typeof value !== "string" && !isReferenceMarker(value)) {
+    if (typeof value !== "string") {
         return [expectedType(def, "string", value)]
     }
     return []
@@ -260,28 +293,16 @@ function syntaxProblems(
 ): ValidationDiagnostic[] {
     const problems: ValidationDiagnostic[] = []
     const primitive = def.primitiveDataType
-    if (isReferenceMarker(value)) {
-        if (primitive !== undefined && primitive !== "string") {
-            problems.push(expectedType(def, primitive, value))
-        }
-        return problems
-    }
     const validType =
-        primitive === undefined
-            ? typeof value === "string" ||
-              typeof value === "number" ||
-              typeof value === "boolean"
-            : primitive === "string"
-              ? typeof value === "string"
-              : primitive === "number"
-                ? typeof value === "number"
-                : primitive === "integer"
-                  ? typeof value === "number" && Number.isInteger(value)
-                  : typeof value === "boolean"
+        primitive === "string"
+            ? typeof value === "string"
+            : primitive === "number"
+              ? typeof value === "number"
+              : primitive === "integer"
+                ? typeof value === "number" && Number.isInteger(value)
+                : typeof value === "boolean"
     if (!validType) {
-        problems.push(
-            expectedType(def, primitive ?? "string, number or boolean", value),
-        )
+        problems.push(expectedType(def, primitive, value))
     }
 
     if (typeof value === "string") {
@@ -355,7 +376,6 @@ function profileRefProblems(
     def: ProfileRefDef,
     value: unknown,
 ): ValidationDiagnostic[] {
-    if (isReferenceMarker(value)) return []
     if (typeof value !== "string") {
         return [expectedType(def, "profile PID or reference", value)]
     }
@@ -434,7 +454,23 @@ function combinationProblems(
                 ),
             )
         } else {
-            problems.push(...entryProblems(record, member, memberValue))
+            validateValue(record, member, memberValue, problems)
+        }
+    }
+    for (const member of members) {
+        if (
+            cardinalityBound(member.cardinality).min >= 1 &&
+            !(member.pid in value) &&
+            !(member.name in value)
+        ) {
+            problems.push(
+                attributeProblem(
+                    member,
+                    "invalid-cardinality",
+                    "error",
+                    "required combination member is missing",
+                ),
+            )
         }
     }
     return problems
@@ -461,12 +497,16 @@ function unionProblems(
     ]
 }
 
-function declaredProfilePids(
-    value: string | ReferenceMarker | (string | ReferenceMarker)[] | undefined,
-): PID[] {
+function declaredProfilePids(value: string | string[] | undefined): PID[] {
     if (value === undefined) return []
     const entries = Array.isArray(value) ? value : [value]
     return entries.filter((entry): entry is PID => typeof entry === "string")
+}
+
+function isValidationGraphResolver(
+    value: ResolveAdapter | ValidationGraphResolver,
+): value is ValidationGraphResolver {
+    return "resolveValidationGraph" in value
 }
 
 function isSyntaxDef(def: DefaultAttributeDef): def is SyntaxDef {
@@ -512,29 +552,12 @@ function cardinalityBound(cardinality: string): { min: number; max: number } {
     }
 }
 
-function collectionValues<T>(
-    collection: readonly T[] | Record<string, T>,
-): T[] {
-    return Array.isArray(collection)
-        ? [...collection]
-        : Object.values(collection)
-}
-
 function normalizeList(values: string | string[]): Set<string> {
     return new Set(typeof values === "string" ? [values] : values)
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
     return typeof value === "object" && value !== null && !Array.isArray(value)
-}
-
-function isReferenceMarker(value: unknown): value is ReferenceMarker {
-    return (
-        typeof value === "object" &&
-        value !== null &&
-        "mark" in value &&
-        value.mark === "reference"
-    )
 }
 
 function expectedType(
@@ -551,7 +574,6 @@ function expectedType(
 }
 
 function describe(value: unknown): string {
-    if (Array.isArray(value)) return "array"
     return typeof value
 }
 

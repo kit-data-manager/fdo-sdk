@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<module type="WEB_MODULE" version="4">
+  <component name="NewModuleRootManager">
+    <content url="file://$MODULE_DIR$">
+      <sourceFolder url="file://$MODULE_DIR$/packages/primitives/tests" isTestSource="true" />
+      <excludeFolder url="file://$MODULE_DIR$/packages/docs/generated" />
+      <excludeFolder url="file://$MODULE_DIR$/packages/primitives/coverage" />
+      <excludeFolder url="file://$MODULE_DIR$/packages/docs/generated-md" />
+      <excludeFolder url="file://$MODULE_DIR$/packages/codegen/coverage" />
+      <excludeFolder url="file://$MODULE_DIR$/packages/handle.net/coverage" />
+      <excludeFolder url="file://$MODULE_DIR$/packages/mapping/coverage" />
+      <excludeFolder url="file://$MODULE_DIR$/packages/playground/coverage" />
+      <excludeFolder url="file://$MODULE_DIR$/packages/simple-types/coverage" />
+      <excludeFolder url="file://$MODULE_DIR$/packages/validator/coverage" />
+    </content>
+    <orderEntry type="inheritedJdk" />
+    <orderEntry type="sourceFolder" forTests="false" />
+  </component>
+</module>
