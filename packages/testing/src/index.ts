@@ -1,23 +1,36 @@
 import { HandleNetResolver } from "@fdo-sdk/handle.net"
+import {
+    DefaultValidationGraphResolver,
+    DefaultValidator,
+} from "@fdo-sdk/validator"
+import { DefaultRecordConverter } from "@fdo-sdk/conversion"
 
 async function run() {
     const resolver = new HandleNetResolver()
+    const validator = new DefaultValidator(resolver)
     const sdk = await resolver.resolveRecord("21.11155/SDK")
-    console.log("SDK", sdk)
+    if (sdk) {
+        console.time("Resolve validation graph")
+        const validationGraph =
+            await DefaultValidationGraphResolver.resolveValidationGraph(
+                resolver,
+                sdk.PID,
+            )
+        console.timeEnd("Resolve validation graph")
 
-    const profile = await resolver.resolveRecord(
-        "21.11155/ProfileDefAvefiAgent",
-    )
-    console.log("Profile", profile)
+        console.time("Convert")
+        const attrDefIt = validationGraph.get("21.11155/ProfileDefAvefiAgent")!
+        const converted = new DefaultRecordConverter().recordToProfile(
+            attrDefIt,
+            validationGraph,
+        )
+        console.timeEnd("Convert")
 
-    const hasName = await resolver.resolveRecord("21.11155/AttributeDefHasName")
-    console.log("Attribute", hasName)
+        console.time("Validate")
+        const results = await validator.validate(sdk)
 
-    const sameAs = await resolver.resolveRecord("21.11155/AttributeDefSameAs")
-    console.log("sameAs", sameAs)
-
-    const nullFdoType = await resolver.resolveRecord("0.FDO/Type")
-    console.log("0.FDO/Type", nullFdoType)
+        console.timeEnd("Validate")
+    }
 }
 
 run().then(() => {

@@ -411,12 +411,18 @@ importers:
 
   packages/testing:
     dependencies:
+      '@fdo-sdk/conversion':
+        specifier: workspace:*
+        version: link:../conversion
       '@fdo-sdk/handle.net':
         specifier: workspace:*
         version: link:../handle.net
       '@fdo-sdk/primitives':
         specifier: workspace:*
         version: link:../primitives
+      '@fdo-sdk/validator':
+        specifier: workspace:*
+        version: link:../validator
     devDependencies:
       '@types/node':
         specifier: ^26.2.0

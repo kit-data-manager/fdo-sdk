@@ -5,7 +5,7 @@ import { type PID, PublishedFDOGraph } from "@fdo-sdk/primitives"
  */
 export interface ValidationGraphResolver {
     /**
-     * Resolve all records necessary to validate a record with the given PDI
+     * Resolve all records necessary to validate a record with the given PID
      * @param pid The record whose validation graph will be fetched
      * @returns Graph of all records required for validation including the record with the given pid
      */

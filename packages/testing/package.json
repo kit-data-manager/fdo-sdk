@@ -20,7 +20,9 @@
     },
     "dependencies": {
         "@fdo-sdk/primitives": "workspace:*",
-        "@fdo-sdk/handle.net": "workspace:*"
+        "@fdo-sdk/handle.net": "workspace:*",
+        "@fdo-sdk/validator": "workspace:*",
+        "@fdo-sdk/conversion": "workspace:*"
     },
     "exports": {
         ".": "./dist/index.mjs",

@@ -61,6 +61,14 @@ export class DefaultValidationGraphResolver implements ValidationGraphResolver {
 
     constructor(private resolver: ResolveAdapter) {}
 
+    static resolveValidationGraph(
+        resolver: ResolveAdapter,
+        pid: PID,
+    ): Promise<PublishedFDOGraph> {
+        const graphResolver = new DefaultValidationGraphResolver(resolver)
+        return graphResolver.resolveValidationGraph(pid)
+    }
+
     #used = false
     async resolveValidationGraph(pid: PID): Promise<PublishedFDOGraph> {
         if (this.#used)
