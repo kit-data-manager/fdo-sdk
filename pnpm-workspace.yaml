@@ -6,3 +6,4 @@ allowBuilds:
 permissions:
   tsdown:
     skills: true
+minimumReleaseAge: 1440

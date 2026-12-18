@@ -14,10 +14,10 @@
     "types": "./dist/index.d.mts",
     "devDependencies": {
         "@types/node": "^26.6.12",
-        "@vitest/coverage-v8": "^4.1.12",
+        "@vitest/coverage-v8": "^5.1.2",
         "tsdown": "^0.23.10",
         "typescript": "^6.0.3",
-        "vitest": "^4.1.12"
+        "vitest": "^5.1.2"
     },
     "dependencies": {
         "@fdo-sdk/conversion": "workspace:*",

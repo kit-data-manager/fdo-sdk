@@ -5,11 +5,11 @@
     "private": true,
     "main": "index.js",
     "scripts": {
-        "build": "lerna run build",
+        "build": "nx run-many -t build",
         "build:pages": "pnpm build && node scripts/build-pages.mjs",
-        "build:stream": "lerna run build --stream",
-        "test": "lerna run test",
-        "test:stream": "lerna run test --stream"
+        "build:stream": "nx run-many -t build --output-style=stream",
+        "test": "nx run-many -t test",
+        "test:stream": "nx run-many -t test --output-style=stream"
     },
     "keywords": [],
     "author": "",
@@ -24,7 +24,6 @@
     },
     "type": "module",
     "devDependencies": {
-        "lerna": "^10.1.3",
         "nx": "^24.1.1",
         "prettier": "^3.10.3"
     }
