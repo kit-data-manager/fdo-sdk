@@ -19,7 +19,6 @@
         "vitest": "^5.1.2"
     },
     "dependencies": {
-        "@fdo-sdk/conversion": "workspace:*",
         "@fdo-sdk/primitives": "workspace:*",
         "typescript": "^6.0.3"
     },

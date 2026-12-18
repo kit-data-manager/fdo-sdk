@@ -35,7 +35,7 @@ high-level record representing the mapping.
 ## Example
 
 ```ts
-import {DefaultMappingContext, LocalTestingBackend} from "@fdo-sdk/mapping"
+import { DefaultMappingContext, LocalTestingBackend } from "@fdo-sdk/mapping"
 import { skip } from "@fdo-sdk/primitives"
 import { SIMPLE_PROFILES } from "@fdo-sdk/simple-types"
 
@@ -104,7 +104,7 @@ create, update or delete against what was previously published.
 `DefaultMappingContext` is the default `MappingContext`:
 
 | Member                                       | Purpose                                                                  |
-|----------------------------------------------|--------------------------------------------------------------------------|
+| -------------------------------------------- | ------------------------------------------------------------------------ |
 | `mappingPID`                                 | Identifies the mapping and its high-level record                         |
 | `newRecord(localID)`                         | Creates a record in the fresh local graph                                |
 | `localGraph`                                 | The graph of records that should be published                            |
@@ -145,11 +145,11 @@ for tests and local experiments:
   `attr/partOfMapping`.
 
 It supports publishing a whole graph (`publishGraph`), a single record
-(`publishRecord`), and continuous mapping results (`publishContinuous`).
+(`publishRecord`), and continuous mapping results (`publishContinuous`). A
+record published without a PID always receives a fresh PID and is created as a
+new record; a record that already has a PID is stored under that PID and
+overwrites the existing record.
 
-### `TypidResolver`
-
-A `ResolveAdapter` that fetches records from the Typed PID Maker preview
-service. It currently resolves individual records (`resolveRecord`) and is a
-starting point for a flavor-specific backend rather than a complete publishing
-adapter.
+For resolving, it implements `resolveRecord(pid)` and also provides
+`resolveMappingRecords(mappingPID)`, so it can be passed to
+`DefaultMappingContext.fromRemoteGraph` as the `ContinuousResolveAdapter`.

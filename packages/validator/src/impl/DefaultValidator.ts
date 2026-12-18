@@ -22,7 +22,7 @@ import {
 import {
     DefaultRecordConverter,
     type RecordConverter,
-} from "@fdo-sdk/conversion"
+} from "@fdo-sdk/primitives"
 import { HandleNetResolver } from "@fdo-sdk/handle.net"
 import type { Validator } from "../interfaces/index.js"
 import type {

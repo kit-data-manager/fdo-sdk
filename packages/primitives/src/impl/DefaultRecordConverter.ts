@@ -1,22 +1,20 @@
-import type { RecordConverter } from "../interfaces/index.js"
 import type {
     AnyAttributeDef,
     CardinalityType,
     CompleteFDORecord,
     DefaultAttributeDef,
     DefaultProfileDef,
-    PID,
     ReadOnlyFDOGraph,
     ReadOnlyFDORecord,
-} from "@fdo-sdk/primitives"
+    RecordConverter,
+} from "../interfaces/index.js"
+import { Profile } from "./Profile.js"
 import {
     AllowedAttributeInAttrRefAttribute,
     AllowedAttributeInCombinationAttribute,
     AllowedAttributeInUnionAttribute,
     AllowedPlainNameInAttrRefAttribute,
     AllowedProfileInProfileRefAttribute,
-    assertIsComplete,
-    Attribute,
     AttributeAttribute,
     AttributeDefAttrRefProfile,
     AttributeDefCombProfile,
@@ -28,7 +26,6 @@ import {
     BlacklistAttribute,
     CardinalityAttribute,
     DataAttribute,
-    DefaultFDORecord,
     DenyAdditionalAttributesAttribute,
     DescriptionAttribute,
     ExtendsAttribute,
@@ -36,21 +33,22 @@ import {
     NameAttribute,
     NumericIntervalAttribute,
     PrimitiveDataTypeAttribute,
-    Profile,
     ProfileDefProfile,
     RegexAttribute,
     SPARQLCheckAttribute,
-    toArray,
     TypeAttribute,
     ValidationStrategyForCombinationAttribute,
     WhitelistAttribute,
-} from "@fdo-sdk/primitives"
+} from "../type-system/index.js"
+import type { PID } from "../types.js"
+import { DefaultFDORecord } from "./DefaultFDORecord.js"
+import { assertIsComplete, toArray } from "../utils.js"
+import { Attribute } from "./Attribute.js"
 
 /**
  * {@link RecordConverter} implementation that resolves referenced records
- * (union and combination members, profile attributes) through the validation
- * graph instead of requiring them to be passed separately. A record can
- * therefore always be converted when its whole definition is known.
+ * (union and combination members, profile attributes) through the given
+ * graph, obtained through {@link GraphResolver}
  */
 export class DefaultRecordConverter implements RecordConverter {
     isAttributeDefRecord(record: ReadOnlyFDORecord): boolean {

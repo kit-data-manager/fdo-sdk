@@ -194,9 +194,6 @@ importers:
 
   packages/codegen:
     dependencies:
-      '@fdo-sdk/conversion':
-        specifier: workspace:*
-        version: link:../conversion
       '@fdo-sdk/primitives':
         specifier: workspace:*
         version: link:../primitives
@@ -213,28 +210,6 @@ importers:
       tsdown:
         specifier: ^0.23.10
         version: 0.23.10(typescript@6.0.3)
-      vitest:
-        specifier: ^5.1.2
-        version: 5.1.2(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(vite@8.4.4(@types/node@26.6.12)(yaml@2.9.1))
-
-  packages/conversion:
-    dependencies:
-      '@fdo-sdk/primitives':
-        specifier: workspace:*
-        version: link:../primitives
-    devDependencies:
-      '@types/node':
-        specifier: ^26.6.12
-        version: 26.6.12
-      '@vitest/coverage-v8':
-        specifier: ^5.1.2
-        version: 5.1.2(vitest@5.1.2)
-      tsdown:
-        specifier: ^0.23.10
-        version: 0.23.10(typescript@6.0.3)
-      typescript:
-        specifier: ^6.0.3
-        version: 6.0.3
       vitest:
         specifier: ^5.1.2
         version: 5.1.2(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(vite@8.4.4(@types/node@26.6.12)(yaml@2.9.1))
@@ -425,9 +400,6 @@ importers:
 
   packages/testing:
     dependencies:
-      '@fdo-sdk/conversion':
-        specifier: workspace:*
-        version: link:../conversion
       '@fdo-sdk/handle.net':
         specifier: workspace:*
         version: link:../handle.net
@@ -456,9 +428,6 @@ importers:
 
   packages/validator:
     dependencies:
-      '@fdo-sdk/conversion':
-        specifier: workspace:*
-        version: link:../conversion
       '@fdo-sdk/handle.net':
         specifier: workspace:*
         version: link:../handle.net

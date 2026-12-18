@@ -1,12 +1,14 @@
 import { describe, expect, it } from "vitest"
-import type { AnyAttributeDef, CompleteFDORecord } from "@fdo-sdk/primitives"
 import {
     AllowedAttributeInCombinationAttribute,
     AllowedAttributeInUnionAttribute,
+    type AnyAttributeDef,
     Attribute,
     AttributeAttribute,
+    type CompleteFDORecord,
     DataAttribute,
     DefaultFDORecord,
+    DefaultRecordConverter,
     ImportVocabularyAttribute,
     NameAttribute,
     Profile,
@@ -15,8 +17,7 @@ import {
     SPARQLCheckAttribute,
     toArray,
     TypeAttribute,
-} from "@fdo-sdk/primitives"
-import { DefaultRecordConverter } from "../src/index.js"
+} from "../src/index.js"
 
 const converter = new DefaultRecordConverter()
 

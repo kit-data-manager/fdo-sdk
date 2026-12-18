@@ -1,24 +1,10 @@
-import type {
-    AnyAttributeDef,
-    CompleteFDORecord,
-    DefaultProfileDef,
-    ReadOnlyFDOGraph,
-    ReadOnlyFDORecord,
-} from "@fdo-sdk/primitives"
+import type { CompleteFDORecord, ReadOnlyFDORecord } from "./FDORecord.js"
+import type { ReadOnlyFDOGraph } from "./FDOGraph.js"
+import type { DefaultProfileDef } from "./ProfileDef.js"
+import type { AnyAttributeDef } from "./AttributeDef.js"
 
 /**
  * Converts FDO records into typed profile and attribute definitions and back.
- *
- * Records may reference other records: a profile references the attributes it
- * requires, a union or combination attribute references its members, and an
- * attrRef attribute references other attributes it allows. In the SDK these
- * references are PIDs that point to further FDO records. A record can
- * therefore only be converted into a definition when every record it
- * references is known, which is why the conversion methods take the resolved
- * validation graph ({@link ReadOnlyFDOGraph}): referenced PIDs are looked up
- * in the graph, and the referenced records are converted recursively. A
- * conversion fails when a referenced record is missing from the graph or has
- * a recursive definition.
  */
 export interface RecordConverter {
     /**

@@ -18,7 +18,7 @@ import {
     PublishedFDOGraph,
     TypeAttribute,
 } from "@fdo-sdk/primitives"
-import { DefaultRecordConverter } from "@fdo-sdk/conversion"
+import { DefaultRecordConverter } from "@fdo-sdk/primitives"
 import type { ValidationDiagnostic } from "../src/index.js"
 import { DefaultValidator, parseNumericInterval } from "../src/index.js"
 import { DefaultGraphResolver, type GraphResolver } from "@fdo-sdk/primitives"

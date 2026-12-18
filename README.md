@@ -20,40 +20,50 @@ The two central packages are **`@fdo-sdk/primitives`** and
 
 Around them, `@fdo-sdk/simple-types` provides a small set of ready-made
 profiles and attributes used by the examples in this repository.
-`@fdo-sdk/validator` checks records against profiles and attribute
-constraints, and `@fdo-sdk/codegen` is a seeded placeholder whose purpose is
-not defined yet. `@fdo-sdk/docs` contains the generated API reference, and
+`@fdo-sdk/handle.net` resolves records from handle.net, and
+`@fdo-sdk/validator` checks records against profiles and attribute definitions
+by resolving a validation graph. Records are converted into typed attribute
+and profile definitions and back with `RecordConverter` from
+`@fdo-sdk/primitives`, and `@fdo-sdk/codegen` turns a graph of such records
+into TypeScript or JavaScript definitions.
+`@fdo-sdk/docs` contains the generated API reference,
 `@fdo-sdk/playground` is a browser sandbox for trying the SDK without setting
-up a project.
+up a project, and `@fdo-sdk/testing` is a small manual check script.
 
 ## Concepts
 
-- **Record** — a set of attributes, each identified by a PID. An attribute
-  value is a string or a list of strings.
+- **Record** — a set of attributes, each identified by a PID. Attribute
+  definitions describe each attribute's value type, cardinality and
+  constraints; values are strings, numbers, booleans or JSON objects, or lists
+  of them for multi-value attributes.
 - **Local ID vs. PID** — records are created with a `LocalID` that is unique
   in the context of your data or mapping. Publishing assigns the globally
   unique `PID`.
-- **Profile** — a named set of attribute PIDs. `addProfile()` maps readable
-  names to PIDs and checks the mandatory attributes at compile time.
+- **Profile** — a named set of attribute definitions. `addProfile()` maps
+  readable attribute names to PIDs and checks mandatory attributes and value
+  types at compile time.
 - **Reference** — a unidirectional or bidirectional edge between records.
   `build()` realizes back-references before publishing.
-- **Adapters** — publishing and resolving are interfaces, so the SDK does not
-  prescribe a backend. `LocalTestingBackend` is an in-memory implementation
-  for tests and local experiments; `TypidResolver` reads records from a Typed
-  PID Maker, and `HandleNetResolver` resolves records from handle.net.
+- **Adapters** — publishing, resolving and graph resolution are interfaces, so
+  the SDK does not prescribe a backend. `LocalTestingBackend` is an in-memory
+  implementation of the publish and resolve adapters for tests and local
+  experiments; `HandleNetResolver` resolves records from handle.net; and
+  `DefaultGraphResolver` resolves the transitive closure of a record's
+  profiles, attribute definitions and references for validation and conversion.
 
 ## Packages
 
-| Package                 | Directory               | Purpose                                                                           |
-| ----------------------- | ----------------------- | --------------------------------------------------------------------------------- |
-| `@fdo-sdk/primitives`   | `packages/primitives`   | Records, profiles, graphs, references, adapters                                   |
-| `@fdo-sdk/mapping`      | `packages/mapping`      | Continuous data-to-FDO mappings, testing backend, Typid resolver                  |
-| `@fdo-sdk/simple-types` | `packages/simple-types` | Ready-made attributes and profiles used by the examples                           |
-| `@fdo-sdk/handle.net`   | `packages/handle.net`   | Resolve FDO records from handle.net                                               |
-| `@fdo-sdk/validator`    | `packages/validator`    | Validate records against profiles and attribute constraints                       |
-| `@fdo-sdk/codegen`      | `packages/codegen`      | Placeholder — purpose not yet defined (not implemented)                           |
-| `@fdo-sdk/docs`         | `packages/docs`         | TypeDoc reference for primitives, mapping, simple-types, handle.net and validator |
-| `@fdo-sdk/playground`   | `packages/playground`   | Browser playground for the examples (private, not published)                      |
+| Package                 | Directory               | Purpose                                                                               |
+| ----------------------- | ----------------------- | ------------------------------------------------------------------------------------- |
+| `@fdo-sdk/primitives`   | `packages/primitives`   | Records, attribute and profile definitions, references, graphs, adapters, conversion  |
+| `@fdo-sdk/mapping`      | `packages/mapping`      | Continuous data-to-FDO mappings and the in-memory `LocalTestingBackend`               |
+| `@fdo-sdk/simple-types` | `packages/simple-types` | Ready-made attributes and profiles used by the examples                               |
+| `@fdo-sdk/handle.net`   | `packages/handle.net`   | `HandleNetResolver`, a resolve adapter for handle.net                                 |
+| `@fdo-sdk/validator`    | `packages/validator`    | Validate records against profiles and attribute definitions via a validation graph    |
+| `@fdo-sdk/codegen`      | `packages/codegen`      | Generate TypeScript or JavaScript attribute and profile definitions from an FDO graph |
+| `@fdo-sdk/testing`      | `packages/testing`      | Manual end-to-end check script for handle.net resolution, conversion and validation   |
+| `@fdo-sdk/docs`         | `packages/docs`         | TypeDoc reference for primitives, mapping, simple-types, handle.net and validator     |
+| `@fdo-sdk/playground`   | `packages/playground`   | Browser playground for the examples (private, not published)                          |
 
 ## Install
 
@@ -112,7 +122,7 @@ records published by earlier runs.
 
 ```ts
 import { skip } from "@fdo-sdk/primitives"
-import {DefaultMappingContext, LocalTestingBackend} from "@fdo-sdk/mapping"
+import { DefaultMappingContext, LocalTestingBackend } from "@fdo-sdk/mapping"
 import { SIMPLE_PROFILES } from "@fdo-sdk/simple-types"
 
 const backend = new LocalTestingBackend()
@@ -171,7 +181,7 @@ The documentation and the playground are deployed to GitHub Pages by the
 - <https://kit-data-manager.github.io/fdo-sdk/api/> — API reference
 - <https://kit-data-manager.github.io/fdo-sdk/playground/> — playground
 
-Each package also has a short README with its specific API:
+These packages also have a short README with their specific API:
 
 - [`packages/primitives`](packages/primitives/README.md)
 - [`packages/mapping`](packages/mapping/README.md)
@@ -181,6 +191,8 @@ Each package also has a short README with its specific API:
 - [`packages/codegen`](packages/codegen/README.md)
 - [`packages/docs`](packages/docs/README.md)
 - [`packages/playground`](packages/playground/README.md)
+
+`@fdo-sdk/testing` does not have a package README yet.
 
 ## Development
 

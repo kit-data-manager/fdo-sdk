@@ -14,11 +14,12 @@ import type {
     PrimitiveTypes,
     ReadOnlyFDOGraph,
 } from "@fdo-sdk/primitives"
-import { isComplete, PublishedFDOGraph } from "@fdo-sdk/primitives"
 import {
     DefaultRecordConverter,
+    isComplete,
+    PublishedFDOGraph,
     type RecordConverter,
-} from "@fdo-sdk/conversion"
+} from "@fdo-sdk/primitives"
 import type { FDO_SDK_CodeGenerator } from "../interfaces/index.js"
 
 const PRINTER = ts.createPrinter({ newLine: ts.NewLineKind.LineFeed })

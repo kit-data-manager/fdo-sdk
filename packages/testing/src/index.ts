@@ -1,7 +1,9 @@
 import { HandleNetResolver } from "@fdo-sdk/handle.net"
 import { DefaultValidator } from "@fdo-sdk/validator"
-import { DefaultRecordConverter } from "@fdo-sdk/conversion"
-import { DefaultGraphResolver } from "@fdo-sdk/primitives"
+import {
+    DefaultGraphResolver,
+    DefaultRecordConverter,
+} from "@fdo-sdk/primitives"
 
 async function run() {
     const resolver = new HandleNetResolver()

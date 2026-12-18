@@ -27,16 +27,20 @@ if (record === undefined) {
 ```
 
 The resolver implements `ResolveAdapter` from `@fdo-sdk/primitives`, so it can
-be used anywhere a resolve adapter is expected.
+be used anywhere a resolve adapter is expected, including
+`@fdo-sdk/validator` and `DefaultGraphResolver`.
 
 ## Behavior
 
 - The handle itself becomes the record's `PID`.
-- Every handle value whose type is an attribute PID becomes an attribute of the
-  record. Repeated attribute PIDs are collected into an array.
-- Handle system values (`HS_ADMIN`, `HS_PUBKEY`, `HS_ALIAS`, ...) are skipped.
-- The FDO attributes of the legacy `21.11101` namespace are translated to the
-  `0.FDO` namespace used by the SDK:
+- Every handle value whose type is an attribute PID (a handle value type
+  containing `/`) becomes an attribute of the record. Repeated attribute PIDs
+  are collected into an array. Handle system values (`HS_ADMIN`, `HS_PUBKEY`,
+  `HS_ALIAS`, ...) have no `/` in their type and are skipped.
+- String values that contain valid JSON are stored as the parsed value.
+- The legacy `21.11101` FDO namespace is translated to the `0.FDO` namespace
+  used by the SDK. The rewrite applies to attribute PIDs, the handle PID and
+  string values that look like PIDs (e.g. references):
 
     | Handle value type        | Record attribute      |
     | ------------------------ | --------------------- |
@@ -48,26 +52,36 @@ be used anywhere a resolve adapter is expected.
     | `21.11101/Metadata`      | `0.FDO/Metadata`      |
 
     Community attributes such as `21.11155/AttributeDefHasName` are kept
+    unchanged. Handles that already use the `0.FDO` namespace are also kept
     unchanged.
 
-- If the handle does not exist, `resolveRecord` returns `undefined`.
-- If the handle exists but does not carry the mandatory FDO attributes, or the
-  handle API fails or answers unexpectedly, `resolveRecord` throws.
+    The reverse rewrite is applied to requested PIDs: resolving a `0.FDO/...`
+    PID currently queries the handle API under the legacy `21.11101/...`
+    prefix and rewrites the response back to `0.FDO/...`.
+
+- If the handle does not exist (HTTP 404 or response code `100`),
+  `resolveRecord` returns `undefined`.
+- If the handle exists but does not carry the mandatory FDO attributes
+  (`0.FDO/Type`, `0.FDO/Profile`, `0.FDO/Data`), or the handle API fails or
+  answers unexpectedly, `resolveRecord` throws.
+- Resolved records and misses are cached per resolver instance.
 
 ## Options
 
 ```ts
+import { HandleNetResolver } from "@fdo-sdk/handle.net"
+
 const resolver = new HandleNetResolver({
     // Use another handle API, e.g. a proxy or a local test server.
     baseUrl: "http://localhost:8000/api/handles",
     // Provide a fetch implementation if the runtime has no global fetch.
     fetch: myFetch,
-    // Rewrite attribute PIDs while building the record. Supplying a map
-    // replaces the default legacy-namespace translation; pass {} to keep all
-    // handle value types exactly as they are.
-    attributeAliases: {},
 })
 ```
 
-`fetch` receives the request URL and an optional init with a JSON accept
-header. Any function that returns `{ ok, status, json() }` can be used.
+`baseUrl` defaults to `https://hdl.handle.net/api/handles`; trailing slashes
+are removed. `fetch` defaults to the global `fetch` and receives the request
+URL and an init with a JSON accept header. Any function that returns
+`{ ok, status, json() }` can be used. The `HandleNetFetch`,
+`HandleNetFetchInit`, `HandleNetFetchResponse` and `HandleNetResolverOptions`
+types are exported from the package.

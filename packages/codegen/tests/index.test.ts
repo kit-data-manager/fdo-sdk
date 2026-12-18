@@ -6,6 +6,7 @@ import {
     assertIsComplete,
     DefaultFDORecord,
     DefaultLocalFDORecord,
+    DefaultRecordConverter,
     LocalFDOGraph,
     NameAttribute,
     Profile,
@@ -18,7 +19,6 @@ import {
     type LocalID,
     type PID,
 } from "@fdo-sdk/primitives"
-import { DefaultRecordConverter } from "@fdo-sdk/conversion"
 import {
     CodeGenerator,
     DefaultCodeGenerator,
