@@ -7,28 +7,20 @@
 A TypeScript SDK for creating, publishing and resolving **FDO Records**
 (FAIR Digital Objects) and the graphs they form.
 
-The two central packages are **`@fdo-sdk/primitives`** and
-**`@fdo-sdk/mapping`**:
+The central package is **`@fdo-sdk/core`**:
 
-- **`@fdo-sdk/primitives`** defines the FDO model: records whose attributes
-  are identified by PIDs, profiles that map readable attribute names to PIDs,
+- **`@fdo-sdk/core`** defines the FDO model: records whose attributes are
+  identified by PIDs, profiles that map readable attribute names to PIDs,
   references between records, and graphs together with the publish/resolve
-  adapter interfaces.
-- **`@fdo-sdk/mapping`** builds on that model to map source data to FDO
-  records continuously. Every run produces the records to create, update and
-  delete, while the PIDs of records that still exist stay stable.
+  adapter interfaces. It also contains continuous mappings from source data to
+  FDO records, validation against profiles and attribute definitions, and
+  conversion between definition records and typed definitions.
 
-Around them, `@fdo-sdk/simple-types` provides a small set of ready-made
-profiles and attributes used by the examples in this repository.
-`@fdo-sdk/handle.net` resolves records from handle.net, and
-`@fdo-sdk/validator` checks records against profiles and attribute definitions
-by resolving a validation graph. Records are converted into typed attribute
-and profile definitions and back with `RecordConverter` from
-`@fdo-sdk/primitives`, and `@fdo-sdk/codegen` turns a graph of such records
-into TypeScript or JavaScript definitions.
-`@fdo-sdk/docs` contains the generated API reference,
-`@fdo-sdk/playground` is a browser sandbox for trying the SDK without setting
-up a project, and `@fdo-sdk/testing` is a small manual check script.
+Around it, `@fdo-sdk/handle.net` resolves records from handle.net, and
+`@fdo-sdk/codegen` turns a graph of definition records into TypeScript or
+JavaScript definitions. `@fdo-sdk/docs` contains the generated API reference
+and `@fdo-sdk/playground` is a browser sandbox for trying the SDK without
+setting up a project.
 
 ## Concepts
 
@@ -53,22 +45,18 @@ up a project, and `@fdo-sdk/testing` is a small manual check script.
 
 ## Packages
 
-| Package                 | Directory               | Purpose                                                                               |
-| ----------------------- | ----------------------- | ------------------------------------------------------------------------------------- |
-| `@fdo-sdk/primitives`   | `packages/primitives`   | Records, attribute and profile definitions, references, graphs, adapters, conversion  |
-| `@fdo-sdk/mapping`      | `packages/mapping`      | Continuous data-to-FDO mappings and the in-memory `LocalTestingBackend`               |
-| `@fdo-sdk/simple-types` | `packages/simple-types` | Ready-made attributes and profiles used by the examples                               |
-| `@fdo-sdk/handle.net`   | `packages/handle.net`   | `HandleNetResolver`, a resolve adapter for handle.net                                 |
-| `@fdo-sdk/validator`    | `packages/validator`    | Validate records against profiles and attribute definitions via a validation graph    |
-| `@fdo-sdk/codegen`      | `packages/codegen`      | Generate TypeScript or JavaScript attribute and profile definitions from an FDO graph |
-| `@fdo-sdk/testing`      | `packages/testing`      | Manual end-to-end check script for handle.net resolution, conversion and validation   |
-| `@fdo-sdk/docs`         | `packages/docs`         | TypeDoc reference for primitives, mapping, simple-types, handle.net and validator     |
-| `@fdo-sdk/playground`   | `packages/playground`   | Browser playground for the examples (private, not published)                          |
+| Package               | Directory             | Purpose                                                                               |
+| --------------------- | --------------------- | ------------------------------------------------------------------------------------- |
+| `@fdo-sdk/core`       | `packages/core`       | Records, definitions, references, graphs, adapters, mappings, validation, conversion  |
+| `@fdo-sdk/handle.net` | `packages/handle.net` | `HandleNetResolver`, a resolve adapter for handle.net                                 |
+| `@fdo-sdk/codegen`    | `packages/codegen`    | Generate TypeScript or JavaScript attribute and profile definitions from an FDO graph |
+| `@fdo-sdk/docs`       | `packages/docs`       | TypeDoc reference for core and handle.net                                             |
+| `@fdo-sdk/playground` | `packages/playground` | Browser playground for the examples (private, not published)                          |
 
 ## Install
 
 ```bash
-pnpm add @fdo-sdk/primitives @fdo-sdk/mapping @fdo-sdk/simple-types
+pnpm add @fdo-sdk/core
 ```
 
 ## Quick start
@@ -76,13 +64,74 @@ pnpm add @fdo-sdk/primitives @fdo-sdk/mapping @fdo-sdk/simple-types
 ### Create and publish records
 
 Records are built in a local graph and published through an adapter. The
-example below uses the profiles and attributes of `@fdo-sdk/simple-types` and
-the in-memory `LocalTestingBackend` from `@fdo-sdk/mapping`.
+example below defines two attributes and a profile, and publishes through the
+in-memory `LocalTestingBackend`.
 
 ```ts
-import { LocalFDOGraph, keep, reference, skip } from "@fdo-sdk/primitives"
-import { LocalTestingBackend } from "@fdo-sdk/mapping"
-import { SIMPLE_ATTRIBUTES, SIMPLE_PROFILES } from "@fdo-sdk/simple-types"
+import {
+    Attribute,
+    LocalFDOGraph,
+    LocalTestingBackend,
+    Profile,
+    keep,
+    reference,
+    skip,
+} from "@fdo-sdk/core"
+
+const SoftwareLicenseAttribute = Attribute.makeSyntax({
+    name: "softwareLicense",
+    pid: "0.EXAMPLE/SOFTWARE_LICENSE",
+    cardinality: "1..1",
+    primitiveDataType: "string",
+})
+const SoftwareLocationAttribute = Attribute.makeSyntax({
+    name: "softwareLocation",
+    pid: "0.EXAMPLE/SOFTWARE_LOCATION",
+    cardinality: "1..1",
+    primitiveDataType: "string",
+})
+const ReadmeLocationAttribute = Attribute.makeSyntax({
+    name: "readmeLocation",
+    pid: "0.EXAMPLE/README_LOCATION",
+    cardinality: "0..1",
+    primitiveDataType: "string",
+})
+const DataObjectLicenseAttribute = Attribute.makeSyntax({
+    name: "dataObjectLicense",
+    pid: "0.EXAMPLE/DATA_OBJECT_LICENSE",
+    cardinality: "1..1",
+    primitiveDataType: "string",
+})
+const DataObjectLocationAttribute = Attribute.makeSyntax({
+    name: "dataObjectLocation",
+    pid: "0.EXAMPLE/DATA_OBJECT_LOCATION",
+    cardinality: "1..1",
+    primitiveDataType: "string",
+})
+const CreatedWithSoftwareAttribute = Attribute.makeProfileRef({
+    name: "createdWithSoftware",
+    pid: "0.EXAMPLE/CREATED_WITH_SOFTWARE",
+    cardinality: "0..1",
+})
+
+const softwareProfile = Profile.make({
+    pid: "0.EXAMPLE/SOFTWARE",
+    name: "Software",
+    attributes: [
+        SoftwareLicenseAttribute,
+        SoftwareLocationAttribute,
+        ReadmeLocationAttribute,
+    ],
+})
+const dataObjectProfile = Profile.make({
+    pid: "0.EXAMPLE/DATA_OBJECT",
+    name: "Data Object",
+    attributes: [
+        DataObjectLicenseAttribute,
+        DataObjectLocationAttribute,
+        CreatedWithSoftwareAttribute,
+    ],
+})
 
 const backend = new LocalTestingBackend()
 const graph = new LocalFDOGraph()
@@ -90,21 +139,19 @@ const graph = new LocalFDOGraph()
 // A record with a profile. skip() leaves an attribute out even though the
 // profile declares it.
 const software = graph.newRecord("LOCAL/software/climate-tools")
-software.addProfile(SIMPLE_PROFILES.SOFTWARE, {
-    softwareRepositoryType: "git",
-    softwareLocation: "https://github.com/example/climate-tools",
+software.addProfile(softwareProfile, {
     softwareLicense: "MIT",
+    softwareLocation: "https://github.com/example/climate-tools",
     readmeLocation: skip(),
 })
 
 // keep() keeps a value that was set before the profile was applied;
 // reference() links to another record.
 const measurements = graph.newRecord("LOCAL/data-object/measurements")
-measurements.set(SIMPLE_ATTRIBUTES.DATA_OBJECT_LICENSE, "CC-BY-4.0")
-measurements.addProfile(SIMPLE_PROFILES.DATA_OBJECT, {
-    dataObjectLocation: "https://example.org/data/measurements.nc",
+measurements.set(DataObjectLicenseAttribute, "CC-BY-4.0")
+measurements.addProfile(dataObjectProfile, {
     dataObjectLicense: keep(),
-    mimeType: "application/netcdf",
+    dataObjectLocation: "https://example.org/data/measurements.nc",
     createdWithSoftware: reference(software),
 })
 
@@ -121,9 +168,24 @@ local graph on every run, and `build()` classifies that graph against the
 records published by earlier runs.
 
 ```ts
-import { skip } from "@fdo-sdk/primitives"
-import { DefaultMappingContext, LocalTestingBackend } from "@fdo-sdk/mapping"
-import { SIMPLE_PROFILES } from "@fdo-sdk/simple-types"
+import {
+    Attribute,
+    DefaultMappingContext,
+    LocalTestingBackend,
+    Profile,
+} from "@fdo-sdk/core"
+
+const RepositoryAttribute = Attribute.makeSyntax({
+    name: "repository",
+    pid: "0.EXAMPLE/REPOSITORY",
+    cardinality: "1..1",
+    primitiveDataType: "string",
+})
+const softwareProfile = Profile.make({
+    pid: "0.EXAMPLE/SOFTWARE",
+    name: "Software",
+    attributes: [RepositoryAttribute],
+})
 
 const backend = new LocalTestingBackend()
 let context: DefaultMappingContext
@@ -139,19 +201,8 @@ try {
     context = DefaultMappingContext.mint("TEST/climate-software")
 }
 
-const software = context.newRecord("LOCAL/software/climate-tools")
-software.addProfile(SIMPLE_PROFILES.SOFTWARE, {
-    softwareRepositoryType: "git",
-    softwareLocation: "https://github.com/example/climate-tools",
-    softwareLicense: "MIT",
-    readmeLocation: skip(),
-})
-
-const measurements = context.newRecord("LOCAL/data-object/measurements")
-measurements.addProfile(SIMPLE_PROFILES.DATA_OBJECT, {
-    dataObjectLocation: "https://example.org/data/measurements.nc",
-    dataObjectLicense: "CC-BY-4.0",
-    mimeType: "application/netcdf",
+context.newRecord("LOCAL/software/climate-tools").addProfile(softwareProfile, {
+    repository: "https://github.com/example/climate-tools",
 })
 
 // create/update/delete against the previously published graph
@@ -183,16 +234,11 @@ The documentation and the playground are deployed to GitHub Pages by the
 
 These packages also have a short README with their specific API:
 
-- [`packages/primitives`](packages/primitives/README.md)
-- [`packages/mapping`](packages/mapping/README.md)
-- [`packages/simple-types`](packages/simple-types/README.md)
+- [`packages/core`](packages/core/README.md)
 - [`packages/handle.net`](packages/handle.net/README.md)
-- [`packages/validator`](packages/validator/README.md)
 - [`packages/codegen`](packages/codegen/README.md)
 - [`packages/docs`](packages/docs/README.md)
 - [`packages/playground`](packages/playground/README.md)
-
-`@fdo-sdk/testing` does not have a package README yet.
 
 ## Development
 
@@ -220,7 +266,7 @@ pnpm build:pages     # build everything and assemble site/ for GitHub Pages
 pnpm build:stream    # same as build, with interleaved output
 pnpm test:stream     # same as test, with interleaved output
 
-pnpm --filter @fdo-sdk/primitives test
+pnpm --filter @fdo-sdk/core test
 pnpm --filter @fdo-sdk/playground dev
 ```
 

@@ -1,4 +1,4 @@
-import type { FDOGraph, AttributeDef, ProfileDef } from "@fdo-sdk/primitives"
+import type { FDOGraph, AttributeDef, ProfileDef } from "@fdo-sdk/core"
 
 export interface FDO_SDK_CodeGenerator {
     /**

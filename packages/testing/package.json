@@ -1,6 +1,7 @@
 {
     "name": "@fdo-sdk/testing",
     "version": "0.1.0",
+    "private": true,
     "description": "Testing the FDO SDK",
     "scripts": {
         "build": "tsc --noEmit && tsdown",
@@ -19,9 +20,8 @@
         "vitest": "^5.1.2"
     },
     "dependencies": {
-        "@fdo-sdk/handle.net": "workspace:*",
-        "@fdo-sdk/primitives": "workspace:*",
-        "@fdo-sdk/validator": "workspace:*"
+        "@fdo-sdk/core": "workspace:*",
+        "@fdo-sdk/handle.net": "workspace:*"
     },
     "exports": {
         ".": "./dist/index.mjs",

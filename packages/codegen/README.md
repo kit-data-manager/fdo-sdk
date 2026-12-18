@@ -2,7 +2,7 @@
 
 Generates TypeScript or JavaScript source code for the attribute and profile
 definitions contained in an FDO graph. Records are converted into typed
-definitions with `DefaultRecordConverter` from `@fdo-sdk/primitives` and
+definitions with `DefaultRecordConverter` from `@fdo-sdk/core` and
 emitted as `Attribute` and `Profile` definitions, grouped into `ATTRIBUTES`
 and `PROFILES` maps.
 

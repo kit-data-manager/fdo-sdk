@@ -13,13 +13,13 @@ import type {
     DefaultProfileDef,
     PrimitiveTypes,
     ReadOnlyFDOGraph,
-} from "@fdo-sdk/primitives"
+} from "@fdo-sdk/core"
 import {
     DefaultRecordConverter,
     isComplete,
     PublishedFDOGraph,
     type RecordConverter,
-} from "@fdo-sdk/primitives"
+} from "@fdo-sdk/core"
 import type { FDO_SDK_CodeGenerator } from "../interfaces/index.js"
 
 const PRINTER = ts.createPrinter({ newLine: ts.NewLineKind.LineFeed })
@@ -454,7 +454,7 @@ function createImportDeclaration(
                 ),
             ),
         ),
-        ts.factory.createStringLiteral("@fdo-sdk/primitives"),
+        ts.factory.createStringLiteral("@fdo-sdk/core"),
     )
 }
 

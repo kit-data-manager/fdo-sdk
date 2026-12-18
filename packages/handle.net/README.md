@@ -26,9 +26,9 @@ if (record === undefined) {
 }
 ```
 
-The resolver implements `ResolveAdapter` from `@fdo-sdk/primitives`, so it can
-be used anywhere a resolve adapter is expected, including
-`@fdo-sdk/validator` and `DefaultGraphResolver`.
+The resolver implements `ResolveAdapter` from `@fdo-sdk/core`, so it can
+be used anywhere a resolve adapter is expected, including `DefaultValidator`
+and `DefaultGraphResolver`.
 
 ## Behavior
 

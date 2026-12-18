@@ -1,5 +1,4 @@
-import * as primitives from "@fdo-sdk/primitives"
-import * as mapping from "@fdo-sdk/mapping"
+import * as core from "@fdo-sdk/core"
 import * as simpleTypes from "@fdo-sdk/simple-types"
 import { TransformError, transformSource } from "./transform.js"
 import { snapshotRecords, type GraphSnapshot } from "./snapshot.js"
@@ -102,8 +101,7 @@ export async function runScript(
         const transform = await transformSource(source)
         preambleLines = transform.preambleLines
         const execute = new Function(
-            "__fdo_primitives",
-            "__fdo_mapping",
+            "__fdo_core",
             "__fdo_simple_types",
             "__fdo_playground",
             "console",
@@ -112,20 +110,13 @@ return (async () => {
 ${transform.code}
 })()`,
         ) as (
-            p: typeof primitives,
-            m: typeof mapping,
-            s: typeof simpleTypes,
-            g: { PlaygroundBackend: typeof PlaygroundBackend },
-            c: CapturedConsole,
+            coreModule: typeof core,
+            simpleTypesModule: typeof simpleTypes,
+            playground: { PlaygroundBackend: typeof PlaygroundBackend },
+            capturedConsole: CapturedConsole,
         ) => Promise<void>
 
-        await execute(
-            primitives,
-            mapping,
-            simpleTypes,
-            { PlaygroundBackend },
-            capturedConsole,
-        )
+        await execute(core, simpleTypes, { PlaygroundBackend }, capturedConsole)
     } catch (error) {
         const message =
             error instanceof TransformError

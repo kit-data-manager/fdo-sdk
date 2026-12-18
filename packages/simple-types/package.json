@@ -1,6 +1,7 @@
 {
     "name": "@fdo-sdk/simple-types",
     "version": "0.1.0",
+    "private": true,
     "description": "",
     "scripts": {
         "test": "vitest run",
@@ -20,7 +21,7 @@
         "vitest": "^5.1.2"
     },
     "dependencies": {
-        "@fdo-sdk/primitives": "workspace:*"
+        "@fdo-sdk/core": "workspace:*"
     },
     "exports": {
         ".": "./dist/index.mjs",

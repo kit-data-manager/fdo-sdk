@@ -1,15 +1,13 @@
-import type {
-    CompleteFDORecord,
-    FDORecord,
-    LocalID,
-    PID,
-    ReadOnlyFDOGraph,
-} from "@fdo-sdk/primitives"
 import {
+    type CompleteFDORecord,
     type ContinuousPublishResult,
+    type FDORecord,
     LocalTestingBackend,
+    type LocalID,
     type MappingResult,
-} from "@fdo-sdk/mapping"
+    type PID,
+    type ReadOnlyFDOGraph,
+} from "@fdo-sdk/core"
 
 export type StoreEvent =
     | { kind: "created"; pid: PID; localID: LocalID | undefined }

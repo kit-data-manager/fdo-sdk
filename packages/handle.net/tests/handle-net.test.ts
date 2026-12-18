@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { isComplete } from "@fdo-sdk/primitives"
+import { isComplete } from "@fdo-sdk/core"
 import {
     type HandleNetFetch,
     type HandleNetFetchInit,

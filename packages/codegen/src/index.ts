@@ -1,7 +1,7 @@
 export * from "./interfaces/index.js"
 export * from "./impl/index.js"
 
-import type { ReadOnlyFDOGraph } from "@fdo-sdk/primitives"
+import type { ReadOnlyFDOGraph } from "@fdo-sdk/core"
 import { DefaultCodeGenerator } from "./impl/index.js"
 
 export { DefaultCodeGenerator as CodeGenerator } from "./impl/index.js"

@@ -1,4 +1,4 @@
-import type { AttributeType } from "@fdo-sdk/primitives"
+import type { AttributeType } from "@fdo-sdk/core"
 import type { RecordSnapshot } from "../runner/snapshot.js"
 
 function formatValue(value: AttributeType): string {

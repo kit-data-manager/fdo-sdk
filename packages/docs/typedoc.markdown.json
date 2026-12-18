@@ -2,13 +2,7 @@
     "$schema": "https://typedoc.org/schema.json",
     "name": "FDO SDK API Reference",
     "plugin": ["typedoc-plugin-markdown"],
-    "entryPoints": [
-        "src/primitives.ts",
-        "src/mapping.ts",
-        "src/simple-types.ts",
-        "src/handle-net.ts",
-        "src/validator.ts"
-    ],
+    "entryPoints": ["src/core.ts", "src/handle-net.ts"],
     "out": "generated-md",
     "tsconfig": "./tsconfig.json",
     "excludeInternal": true,

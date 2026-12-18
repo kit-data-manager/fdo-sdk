@@ -1,4 +1,4 @@
-import { Attribute } from "@fdo-sdk/primitives"
+import { Attribute } from "@fdo-sdk/core"
 
 const OWNER = Attribute.makeSyntax({
     name: "owner",

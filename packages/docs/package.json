@@ -24,11 +24,8 @@
         }
     },
     "devDependencies": {
+        "@fdo-sdk/core": "workspace:*",
         "@fdo-sdk/handle.net": "workspace:*",
-        "@fdo-sdk/mapping": "workspace:*",
-        "@fdo-sdk/primitives": "workspace:*",
-        "@fdo-sdk/simple-types": "workspace:*",
-        "@fdo-sdk/validator": "workspace:*",
         "serve": "^14.2.8",
         "typedoc": "^0.28.20",
         "typedoc-plugin-markdown": "^4.14.1"

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { DefaultLocalFDORecord, reference } from "@fdo-sdk/primitives"
+import { DefaultLocalFDORecord, reference } from "@fdo-sdk/core"
 import { SIMPLE_ATTRIBUTES, SIMPLE_PROFILES } from "../src/index.js"
 
 const PROFILE_PIDS: Record<string, string> = {

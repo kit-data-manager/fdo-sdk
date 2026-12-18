@@ -1,7 +1,7 @@
 export type HintInsertion = { at: number; text: string }
 
 const CONTEXT_HINT =
-    '/** @param {import("@fdo-sdk/mapping").MappingContext} context */'
+    '/** @param {import("@fdo-sdk/core").MappingContext} context */'
 
 const FUNCTION_LINE =
     /^\s*(?:export\s+)?(?:async\s+)?function\s+[A-Za-z_$][\w$]*\s*\(\s*context\s*[,)]/

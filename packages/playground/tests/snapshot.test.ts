@@ -4,8 +4,8 @@ import {
     DefaultLocalFDORecord,
     LocalFDOGraph,
     Profile,
-} from "@fdo-sdk/primitives"
-import { LocalTestingBackend } from "@fdo-sdk/mapping"
+} from "@fdo-sdk/core"
+import { LocalTestingBackend } from "@fdo-sdk/core"
 import { snapshotGraph, snapshotRecords } from "../src/runner/snapshot.js"
 
 const nameAttr = Attribute.makeSyntax({

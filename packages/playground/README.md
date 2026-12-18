@@ -49,10 +49,9 @@ and are the source for the snippets in the repository READMEs:
 | `plain-records`      | Records without profiles, unidirectional and bidirectional refs |
 | `continuous-mapping` | Resolve, map, diff and republish with stable PIDs               |
 
-The examples use `@fdo-sdk/primitives`, `@fdo-sdk/mapping` and
-`@fdo-sdk/simple-types` and the playground-only `PlaygroundBackend`. In your
-own code, use `LocalTestingBackend` from `@fdo-sdk/mapping` or implement the
-adapter interfaces.
+The examples use `@fdo-sdk/core` and the playground-only `PlaygroundBackend`.
+In your own code, use `LocalTestingBackend` from `@fdo-sdk/core` or implement
+the adapter interfaces.
 
 ## Layout
 

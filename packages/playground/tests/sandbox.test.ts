@@ -7,38 +7,38 @@ import type { GraphSnapshot } from "../src/runner/snapshot.js"
 describe("transformSource", () => {
     it("rewrites named imports into destructuring preamble", async () => {
         const result = await transformSource(
-            'import { keep, skip } from "@fdo-sdk/primitives"\nconst x = keep()',
+            'import { keep, skip } from "@fdo-sdk/core"\nconst x = keep()',
         )
 
         expect(result.preambleLines).toBe(1)
         const lines = result.code.split("\n")
-        expect(lines[0]).toContain("const { keep, skip } = __fdo_primitives;")
+        expect(lines[0]).toContain("const { keep, skip } = __fdo_core;")
         expect(lines[2]!.trim()).toBe("const x = keep()")
         expect(result.code).not.toContain("import")
     })
 
     it("rewrites aliased named imports", async () => {
         const result = await transformSource(
-            'import { keep as k } from "@fdo-sdk/primitives"\nk()',
+            'import { keep as k } from "@fdo-sdk/core"\nk()',
         )
 
-        expect(result.code).toContain("const { keep: k } = __fdo_primitives;")
+        expect(result.code).toContain("const { keep: k } = __fdo_core;")
         expect(result.code).not.toContain("import")
     })
 
     it("rewrites namespace imports", async () => {
         const result = await transformSource(
-            'import * as mapping from "@fdo-sdk/mapping"\nmapping',
+            'import * as mapping from "@fdo-sdk/core"\nmapping',
         )
 
         expect(result.preambleLines).toBe(1)
-        expect(result.code).toContain("const mapping = __fdo_mapping;")
+        expect(result.code).toContain("const mapping = __fdo_core;")
         expect(result.code).not.toContain("import")
     })
 
     it("drops side-effect-only imports", async () => {
         const result = await transformSource(
-            'import "@fdo-sdk/mapping"\nconsole.log("hi")',
+            'import "@fdo-sdk/core"\nconsole.log("hi")',
         )
 
         expect(result.preambleLines).toBe(0)
@@ -58,21 +58,21 @@ describe("transformSource", () => {
         ).rejects.toThrowError(TransformError)
         await expect(
             transformSource('import x from "./other.js"'),
-        ).rejects.toThrowError(/@fdo-sdk\/primitives/)
+        ).rejects.toThrowError(/@fdo-sdk\/core/)
     })
 
     it("rejects default imports with a helpful message", async () => {
         await expect(
-            transformSource('import P from "@fdo-sdk/primitives"'),
+            transformSource('import P from "@fdo-sdk/core"'),
         ).rejects.toThrowError(/default export/)
         await expect(
-            transformSource('import P, { keep } from "@fdo-sdk/primitives"'),
+            transformSource('import P, { keep } from "@fdo-sdk/core"'),
         ).rejects.toThrowError(/default export/)
     })
 
     it("rejects dynamic imports", async () => {
         await expect(
-            transformSource('await import("@fdo-sdk/primitives")'),
+            transformSource('await import("@fdo-sdk/core")'),
         ).rejects.toThrowError(/dynamic/i)
     })
 
@@ -84,12 +84,10 @@ describe("transformSource", () => {
 
     it("keeps line numbers when blanking multi-line imports", async () => {
         const source =
-            'import {\n    keep,\n    skip,\n} from "@fdo-sdk/primitives"\nconst x = keep()'
+            'import {\n    keep,\n    skip,\n} from "@fdo-sdk/core"\nconst x = keep()'
         const result = await transformSource(source)
 
-        expect(result.code).toContain(
-            "const { keep, skip } = __fdo_primitives;",
-        )
+        expect(result.code).toContain("const { keep, skip } = __fdo_core;")
         const lines = result.code.split("\n")
         expect(lines).toHaveLength(
             source.split("\n").length + result.preambleLines,
@@ -102,7 +100,7 @@ describe("runScript", () => {
     it("runs user code and captures console output", async () => {
         PlaygroundBackend.resetStore()
         const outcome = await runScript(
-            'import { keep } from "@fdo-sdk/primitives"\nconsole.log("value:", typeof keep().mark)',
+            'import { keep } from "@fdo-sdk/core"\nconsole.log("value:", typeof keep().mark)',
         )
 
         expect(outcome.error).toBeNull()
@@ -122,7 +120,7 @@ describe("runScript", () => {
 
     it("maps runtime errors back past the import preamble", async () => {
         const outcome = await runScript(
-            'import { keep } from "@fdo-sdk/primitives"\nconst a = 1\nthrow new Error("boom")',
+            'import { keep } from "@fdo-sdk/core"\nconst a = 1\nthrow new Error("boom")',
         )
 
         expect(outcome.error).toContain("boom")
@@ -135,7 +133,7 @@ describe("runScript", () => {
                 "import {",
                 "    keep,",
                 "    skip,",
-                '} from "@fdo-sdk/primitives"',
+                '} from "@fdo-sdk/core"',
                 "const a = 1",
                 'throw new Error("boom")',
             ].join("\n"),
@@ -175,7 +173,7 @@ describe("runScript", () => {
         const outcome = await runScript('import fs from "node:fs"')
 
         expect(outcome.error).toContain("node:fs")
-        expect(outcome.error).toContain("@fdo-sdk/primitives")
+        expect(outcome.error).toContain("@fdo-sdk/core")
         expect(outcome.console.at(-1)?.level).toBe("error")
     })
 
@@ -204,7 +202,7 @@ describe("runScript", () => {
     it("exposes @fdo-sdk/simple-types to user scripts", async () => {
         const outcome = await runScript(
             [
-                'import { DefaultLocalFDORecord } from "@fdo-sdk/primitives"',
+                'import { DefaultLocalFDORecord } from "@fdo-sdk/core"',
                 'import { SIMPLE_ATTRIBUTES, SIMPLE_PROFILES } from "@fdo-sdk/simple-types"',
                 'const record = new DefaultLocalFDORecord("LOCAL/one")',
                 "record.addProfile(SIMPLE_PROFILES.DATA_OBJECT, {",
@@ -228,7 +226,7 @@ describe("runScript", () => {
         const snapshots: GraphSnapshot[] = []
         const outcome = await runScript(
             [
-                'import { DefaultLocalFDORecord, LocalFDOGraph } from "@fdo-sdk/primitives"',
+                'import { DefaultLocalFDORecord, LocalFDOGraph } from "@fdo-sdk/core"',
                 'import { PlaygroundBackend } from "@fdo-sdk/playground"',
                 "const backend = PlaygroundBackend.getInstance()",
                 'const record = new DefaultLocalFDORecord("LOCAL/one")',
@@ -259,7 +257,7 @@ describe("runScript", () => {
         PlaygroundBackend.resetStore()
         const outcome = await runScript(
             [
-                'import { DefaultLocalFDORecord, LocalFDOGraph } from "@fdo-sdk/primitives"',
+                'import { DefaultLocalFDORecord, LocalFDOGraph } from "@fdo-sdk/core"',
                 'import { PlaygroundBackend } from "@fdo-sdk/playground"',
                 "const backend = PlaygroundBackend.getInstance()",
                 'const record = new DefaultLocalFDORecord("LOCAL/one")',

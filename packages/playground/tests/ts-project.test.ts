@@ -52,8 +52,7 @@ function collectLibs(): Record<string, string> {
 function makeProject(): FdoTsProject {
     return createProject(
         {
-            ...collectSources("primitives"),
-            ...collectSources("mapping"),
+            ...collectSources("core"),
             ...collectSources("simple-types"),
             "/node_modules/@fdo-sdk/playground/src/runner/playground-backend.ts":
                 readFileSync(
@@ -75,7 +74,7 @@ describe("createProject completions", () => {
         const project = makeProject()
         const names = completeNames(
             project,
-            'import { DefaultLocalFDORecord } from "@fdo-sdk/primitives"\nconst record = DefaultLocalFDORecord.createLocal("LOCAL/1")\nrecord.',
+            'import { DefaultLocalFDORecord } from "@fdo-sdk/core"\nconst record = DefaultLocalFDORecord.createLocal("LOCAL/1")\nrecord.',
         )
 
         expect(names).toContain("addProfile")
@@ -88,7 +87,7 @@ describe("createProject completions", () => {
         const project = makeProject()
         const names = completeNames(
             project,
-            'import { LocalFDOGraph } from "@fdo-sdk/primitives"\nconst graph = new LocalFDOGraph()\ngraph.',
+            'import { LocalFDOGraph } from "@fdo-sdk/core"\nconst graph = new LocalFDOGraph()\ngraph.',
         )
 
         expect(names).toContain("build")
@@ -99,7 +98,7 @@ describe("createProject completions", () => {
     it("completes profile attributes in the addProfile object literal", () => {
         const project = makeProject()
         const code = [
-            'import { LocalFDOGraph } from "@fdo-sdk/primitives"',
+            'import { LocalFDOGraph } from "@fdo-sdk/core"',
             'import { SIMPLE_PROFILES } from "@fdo-sdk/simple-types"',
             "const graph = new LocalFDOGraph()",
             'const software = graph.newRecord("LOCAL/software/x")',
@@ -125,7 +124,7 @@ describe("createProject completions", () => {
     it("infers the mapping context parameter through the JSDoc hint", () => {
         const project = makeProject()
         const code = [
-            'import { DefaultMappingContext } from "@fdo-sdk/mapping"',
+            'import { DefaultMappingContext } from "@fdo-sdk/core"',
             "function mapping(context, source) {",
             "    context.",
             "}",
@@ -169,7 +168,7 @@ describe("createProject completions", () => {
         const names = completeNames(
             project,
             [
-                'import { DefaultLocalFDORecord } from "@fdo-sdk/primitives"',
+                'import { DefaultLocalFDORecord } from "@fdo-sdk/core"',
                 'import { PlaygroundBackend } from "@fdo-sdk/playground"',
                 "const backend = PlaygroundBackend.getInstance()",
                 'const record = new DefaultLocalFDORecord("LOCAL/1")',
@@ -187,7 +186,7 @@ describe("createProject completions", () => {
         const project = makeProject()
         const names = completeNames(
             project,
-            'import { LocalFDOGraph } from "@fdo-sdk/primitives"\nconst graph = new LocalFDOGraph()\ngraph.add',
+            'import { LocalFDOGraph } from "@fdo-sdk/core"\nconst graph = new LocalFDOGraph()\ngraph.add',
         )
 
         expect(names).toContain("add")
@@ -197,7 +196,7 @@ describe("createProject completions", () => {
     it("returns entry details with documentation", () => {
         const project = makeProject()
         const code =
-            'import { LocalFDOGraph } from "@fdo-sdk/primitives"\nconst graph = new LocalFDOGraph()\ngraph.'
+            'import { LocalFDOGraph } from "@fdo-sdk/core"\nconst graph = new LocalFDOGraph()\ngraph.'
         project.update(code)
         const details = project.details("add", code.length)
 
@@ -208,7 +207,7 @@ describe("createProject completions", () => {
     it("reports type information on hover", () => {
         const project = makeProject()
         const code = [
-            'import { LocalFDOGraph } from "@fdo-sdk/primitives"',
+            'import { LocalFDOGraph } from "@fdo-sdk/core"',
             "const graph = new LocalFDOGraph()",
             "graph.add",
         ].join("\n")
@@ -226,7 +225,7 @@ describe("createProject completions", () => {
     it("returns no hover information outside an expression", () => {
         const project = makeProject()
         const code =
-            'import { LocalFDOGraph } from "@fdo-sdk/primitives"\n\nconst graph = new LocalFDOGraph()'
+            'import { LocalFDOGraph } from "@fdo-sdk/core"\n\nconst graph = new LocalFDOGraph()'
         project.update(code)
 
         expect(project.hover(code.indexOf("\n\n") + 1)).toBeNull()
@@ -256,7 +255,7 @@ describe("createProject diagnostics", () => {
     it("warns about a non-existent member", () => {
         const project = makeProject()
         project.update(
-            'import { DefaultLocalFDORecord } from "@fdo-sdk/primitives"\nconst record = DefaultLocalFDORecord.createLocal("LOCAL/1")\nrecord.build()',
+            'import { DefaultLocalFDORecord } from "@fdo-sdk/core"\nconst record = DefaultLocalFDORecord.createLocal("LOCAL/1")\nrecord.build()',
         )
         const diagnostics = project.diagnostics()
 
@@ -283,7 +282,7 @@ describe("createProject diagnostics", () => {
     it("does not report unused variables", () => {
         const project = makeProject()
         project.update(
-            'import { DefaultLocalFDORecord } from "@fdo-sdk/primitives"\nconst unused = DefaultLocalFDORecord.createLocal("LOCAL/1")',
+            'import { DefaultLocalFDORecord } from "@fdo-sdk/core"\nconst unused = DefaultLocalFDORecord.createLocal("LOCAL/1")',
         )
 
         expect(project.diagnostics()).toEqual([])
@@ -293,8 +292,8 @@ describe("createProject diagnostics", () => {
         const project = makeProject()
         project.update(
             [
-                'import { DefaultLocalFDORecord, LocalFDOGraph } from "@fdo-sdk/primitives"',
-                'import { DefaultMappingContext } from "@fdo-sdk/mapping"',
+                'import { DefaultLocalFDORecord, LocalFDOGraph } from "@fdo-sdk/core"',
+                'import { DefaultMappingContext } from "@fdo-sdk/core"',
                 'import { PlaygroundBackend } from "@fdo-sdk/playground"',
                 "",
                 "PlaygroundBackend.resetStore()",

@@ -18,7 +18,7 @@ import {
     type DefaultProfileDef,
     type LocalID,
     type PID,
-} from "@fdo-sdk/primitives"
+} from "@fdo-sdk/core"
 import {
     CodeGenerator,
     DefaultCodeGenerator,
@@ -156,7 +156,7 @@ describe("DefaultCodeGenerator", () => {
         const code = codeFor(allAttributes, [testProfile])
 
         expect(code).toContain(
-            'import { Attribute, Profile } from "@fdo-sdk/primitives"',
+            'import { Attribute, Profile } from "@fdo-sdk/core"',
         )
 
         const generated = evaluate(code)
@@ -278,7 +278,7 @@ describe("DefaultCodeGenerator", () => {
     it("only imports what is used", () => {
         const attributeOnly = codeFor([nameAttribute])
         expect(attributeOnly).toContain(
-            'import { Attribute } from "@fdo-sdk/primitives"',
+            'import { Attribute } from "@fdo-sdk/core"',
         )
         expect(attributeOnly).not.toContain("Profile")
 
@@ -288,9 +288,7 @@ describe("DefaultCodeGenerator", () => {
             attributes: [],
         })
         const profileOnly = codeFor([], [emptyProfile])
-        expect(profileOnly).toContain(
-            'import { Profile } from "@fdo-sdk/primitives"',
-        )
+        expect(profileOnly).toContain('import { Profile } from "@fdo-sdk/core"')
         expect(profileOnly).not.toContain("Attribute.make")
     })
 

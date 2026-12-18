@@ -22,7 +22,7 @@ import {
     referenceBidi,
     reference,
     skip,
-} from "@fdo-sdk/primitives"
+} from "@fdo-sdk/core"
 import { SIMPLE_ATTRIBUTES, SIMPLE_PROFILES } from "@fdo-sdk/simple-types"
 import { PlaygroundBackend } from "@fdo-sdk/playground"
 
@@ -115,9 +115,8 @@ await backend.publishGraph(graph)
 // The log tells you exactly which records were created, updated and
 // deleted, and the published graph on the right always shows the current
 // store.
-import { skip } from "@fdo-sdk/primitives"
+import { DefaultMappingContext, skip } from "@fdo-sdk/core"
 import { SIMPLE_PROFILES } from "@fdo-sdk/simple-types"
-import { DefaultMappingContext } from "@fdo-sdk/mapping"
 import { PlaygroundBackend } from "@fdo-sdk/playground"
 
 const backend = PlaygroundBackend.getInstance()
@@ -220,9 +219,9 @@ await backend.publishContinuous(updateResult)
         description:
             "Records without profiles: plain simple types attributes, unidirectional and bidirectional references.",
         source: `// Records do not need profiles: plain attributes and references are
-// enough. This example shows the raw record API of the primitives package
+// enough. This example shows the raw record API of the core package
 // with the attributes of @fdo-sdk/simple-types.
-import { LocalFDOGraph } from "@fdo-sdk/primitives"
+import { LocalFDOGraph } from "@fdo-sdk/core"
 import { SIMPLE_ATTRIBUTES } from "@fdo-sdk/simple-types"
 import { PlaygroundBackend } from "@fdo-sdk/playground"
 

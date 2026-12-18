@@ -3,13 +3,7 @@ import { LIB_FILES } from "./lib-files.js"
 import type { WorkerRequest, WorkerResponse } from "./protocol.js"
 import { createProject } from "./project.js"
 
-const primitives = import.meta.glob("../../../../primitives/src/**/*.ts", {
-    query: "?raw",
-    import: "default",
-    eager: true,
-}) as Record<string, string>
-
-const mapping = import.meta.glob("../../../../mapping/src/**/*.ts", {
+const core = import.meta.glob("../../../../core/src/**/*.ts", {
     query: "?raw",
     import: "default",
     eager: true,
@@ -22,16 +16,13 @@ const simpleTypes = import.meta.glob("../../../../simple-types/src/**/*.ts", {
 }) as Record<string, string>
 
 function virtualize(key: string): string {
-    const match = key.match(/(primitives|mapping|simple-types)\/src\/(.*)$/)
+    const match = key.match(/(core|simple-types)\/src\/(.*)$/)
     if (match === null) throw new Error(`Unexpected SDK source path: ${key}`)
     return `/node_modules/@fdo-sdk/${match[1]}/src/${match[2]}`
 }
 
 const sdkFiles: Record<string, string> = {}
-for (const [key, content] of Object.entries(primitives)) {
-    sdkFiles[virtualize(key)] = content
-}
-for (const [key, content] of Object.entries(mapping)) {
+for (const [key, content] of Object.entries(core)) {
     sdkFiles[virtualize(key)] = content
 }
 for (const [key, content] of Object.entries(simpleTypes)) {

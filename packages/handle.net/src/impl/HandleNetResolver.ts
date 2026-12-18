@@ -1,11 +1,11 @@
-import type { AttributeType, NestedAttributeType } from "@fdo-sdk/primitives"
+import type { AttributeType, NestedAttributeType } from "@fdo-sdk/core"
 import {
     type CompleteFDORecord,
     DefaultFDORecord,
     isComplete,
     type PID,
     type ResolveAdapter,
-} from "@fdo-sdk/primitives"
+} from "@fdo-sdk/core"
 import type {
     HandleNetFetch,
     HandleNetFetchResponse,

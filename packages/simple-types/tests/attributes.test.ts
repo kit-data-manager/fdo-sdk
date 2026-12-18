@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { DefaultFDORecord } from "@fdo-sdk/primitives"
+import { DefaultFDORecord } from "@fdo-sdk/core"
 import { SIMPLE_ATTRIBUTES } from "../src/index.js"
 
 const ATTRIBUTE_PIDS: Record<string, string> = {

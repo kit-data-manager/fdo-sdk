@@ -3,7 +3,7 @@ import type {
     ReadOnlyFDOGraph,
     ReadOnlyFDORecord,
     ReferenceDeclaration,
-} from "@fdo-sdk/primitives"
+} from "@fdo-sdk/core"
 
 export type AttributeSnapshot = {
     pid: string

@@ -2,11 +2,11 @@ import { beforeEach, describe, expect, it } from "vitest"
 import {
     Attribute,
     DefaultLocalFDORecord,
+    DefaultMappingContext,
     LocalFDOGraph,
     type LocalID,
     Profile,
-} from "@fdo-sdk/primitives"
-import { DefaultMappingContext } from "@fdo-sdk/mapping"
+} from "@fdo-sdk/core"
 import {
     PlaygroundBackend,
     type StoreEvent,
