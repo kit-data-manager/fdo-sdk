@@ -24,7 +24,7 @@ const SDK_GLOBALS: Record<string, string> = {
 let lexerReady: Promise<unknown> | null = null
 
 function ensureLexer(): Promise<unknown> {
-    lexerReady ??= init
+    lexerReady ??= init()
     return lexerReady
 }
 
@@ -66,14 +66,19 @@ export async function transformSource(
     let blanked = source
 
     for (const entry of [...imports].reverse()) {
-        if (entry.d === -2) continue
-        if (entry.d !== -1 || entry.n === undefined) {
+        if (entry.type === "import-meta") continue
+        if (entry.type === "dynamic") {
             throw new TransformError(
                 "Dynamic import() is not supported in the playground. Use static imports from @fdo-sdk/primitives, @fdo-sdk/mapping, @fdo-sdk/simple-types and @fdo-sdk/playground.",
             )
         }
+        if (entry.type === "reexport-star") {
+            throw new TransformError(
+                "Top-level exports are not supported in the playground — call display(...) to hand results over to the UI instead.",
+            )
+        }
 
-        const specifier = entry.n
+        const specifier = entry.specifier
         const global = SDK_GLOBALS[specifier]
         if (!global) {
             throw new TransformError(
@@ -81,7 +86,12 @@ export async function transformSource(
             )
         }
 
-        const binding = parseBindings(source, entry.ss, entry.s, specifier)
+        const binding = parseBindings(
+            source,
+            entry.importStart,
+            entry.start,
+            specifier,
+        )
         switch (binding.kind) {
             case "namespace":
                 preambleLines.push(`const ${binding.name} = ${global};`)
@@ -100,9 +110,9 @@ export async function transformSource(
         }
 
         blanked =
-            blanked.slice(0, entry.ss) +
-            blankOut(blanked.slice(entry.ss, entry.se)) +
-            blanked.slice(entry.se)
+            blanked.slice(0, entry.importStart) +
+            blankOut(blanked.slice(entry.importStart, entry.importEnd)) +
+            blanked.slice(entry.importEnd)
     }
 
     const preamble = preambleLines.join("\n")
