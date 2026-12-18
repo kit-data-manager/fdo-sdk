@@ -25,7 +25,6 @@
         "./package.json": "./package.json"
     },
     "dependencies": {
-        "@fdo-sdk/primitives": "workspace:*",
-        "openapi-fetch": "^0.17.0"
+        "@fdo-sdk/primitives": "workspace:*"
     }
 }
