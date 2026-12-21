@@ -1,0 +1,36 @@
+{
+    "name": "@fdo-sdk/cli",
+    "version": "0.1.0",
+    "description": "Command line tool for the FDO SDK",
+    "scripts": {
+        "test": "vitest run",
+        "test:watch": "vitest",
+        "build": "tsc --noEmit && tsdown"
+    },
+    "keywords": [],
+    "author": "",
+    "license": "ISC",
+    "type": "module",
+    "bin": {
+        "fdo-sdk": "./dist/index.mjs"
+    },
+    "types": "./dist/index.d.mts",
+    "devDependencies": {
+        "@types/node": "^26.6.12",
+        "@vitest/coverage-v8": "^5.1.2",
+        "tsdown": "^0.23.10",
+        "vitest": "^5.1.2"
+    },
+    "dependencies": {
+        "@fdo-sdk/codegen": "workspace:*",
+        "@fdo-sdk/core": "workspace:*",
+        "@fdo-sdk/handle.net": "workspace:*",
+        "commander": "^15.1.0",
+        "typescript": "^6.0.3",
+        "yaml": "^2.9.1"
+    },
+    "exports": {
+        ".": "./dist/index.mjs",
+        "./package.json": "./package.json"
+    }
+}
