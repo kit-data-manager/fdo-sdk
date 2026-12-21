@@ -43,7 +43,7 @@ export class PublishedFDOGraph<
 
     toJSON(): Record<string, Record<string, AttributeType>>[] {
         const entries = this.asArray().map((record) => [
-            this.labelOf(record),
+            record.PID,
             record.toJSON(),
         ])
         return Object.fromEntries(entries)
@@ -53,10 +53,5 @@ export class PublishedFDOGraph<
         return this.asArray()
             .map((record) => record.toString())
             .join("\n")
-    }
-
-    private labelOf(record: RecordType): string {
-        const localID = (record as { localID?: LocalID }).localID
-        return localID === undefined ? record.PID : `${localID} - ${record.PID}`
     }
 }

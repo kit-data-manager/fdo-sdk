@@ -381,7 +381,7 @@ const esotericProfile = Profile.make({
 })
 
 // All attribute definitions a test may need to resolve. Registered in the
-// adapter as definition records so the validation graph can fetch them.
+// adapter as definition records so the graph can fetch them.
 const ALL_ATTRIBUTE_DEFS: AnyAttributeDef[] = [
     nameAttr,
     teamAttr,
@@ -540,7 +540,7 @@ describe("DefaultValidator", () => {
                 code: "unknown-profile",
                 attribute: ProfileAttribute.pid,
                 message:
-                    "profile p/plainProfile does not conform to the 0.FDO/ProfileDef profile in the resolved validation graph",
+                    "profile p/plainProfile does not conform to the 0.FDO/ProfileDef profile in the resolved graph",
             },
         ])
     })
@@ -555,8 +555,7 @@ describe("DefaultValidator", () => {
                 severity: "warning",
                 code: "unknown-profile",
                 attribute: ProfileAttribute.pid,
-                message:
-                    "profile p/ghost is not part of the resolved validation graph",
+                message: "profile p/ghost is not part of the resolved graph",
             },
         ])
     })
@@ -575,7 +574,7 @@ describe("DefaultValidator", () => {
                 code: "unknown-attribute",
                 attribute: "test/plain",
                 message:
-                    "attribute test/plain has no definition in the resolved validation graph",
+                    "attribute test/plain has no definition in the resolved graph",
             },
         ])
     })
@@ -600,7 +599,7 @@ describe("DefaultValidator", () => {
                 severity: "warning",
                 code: "unknown-attribute",
                 attribute: extraAttr.pid,
-                message: `attribute ${extraAttr.pid} has no definition in the resolved validation graph`,
+                message: `attribute ${extraAttr.pid} has no definition in the resolved graph`,
             },
         ])
     })
@@ -1212,7 +1211,7 @@ describe("DefaultValidator", () => {
         )
     })
 
-    it("uses a custom ValidationGraphResolver when passed", async () => {
+    it("uses a custom GraphResolver when passed", async () => {
         const graph = new PublishedFDOGraph()
         const record = targetRecord("t/custom")
         record.set(nameAttr, "alice")
@@ -1248,7 +1247,7 @@ describe("DefaultValidator", () => {
     })
 })
 
-describe("DefaultValidationGraphResolver", () => {
+describe("DefaultGraphResolver", () => {
     it("rejects a second resolution with the same resolver instance", async () => {
         const { adapter } = validatorWith()
         const record = targetRecord("t/twice")

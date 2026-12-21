@@ -1,4 +1,8 @@
-import type { LocalFDORecord } from "../interfaces/index.js"
+import type {
+    AttrTypeWithCardinality,
+    DefaultAttributeDef,
+    LocalFDORecord,
+} from "../interfaces/index.js"
 import { type LocalID, type PID } from "../types.js"
 import { DefaultFDORecord } from "./DefaultFDORecord.js"
 
@@ -28,6 +32,15 @@ export class DefaultLocalFDORecord<EnsuredAttributes extends string = never>
 
     protected getDebugIdentifier(): string {
         return `(localID: ${this.localID}, PID: ${this.PID})`
+    }
+
+    toJSON(
+        withIdentifiers = false,
+    ): Record<string, AttrTypeWithCardinality<DefaultAttributeDef>> {
+        return {
+            ...(withIdentifiers && { LocalID: this.localID }),
+            ...super.toJSON(withIdentifiers),
+        }
     }
 
     toString(): string {

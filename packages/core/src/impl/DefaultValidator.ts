@@ -65,7 +65,7 @@ const ROOT_ATTRIBUTE_PIDS: ReadonlySet<PID> = new Set([
 
 /**
  * {@link Validator} implementation that resolves all profiles and attribute
- * definitions through a validation graph instead of using registries.
+ * definitions through a given graph instead of using registries.
  *
  * Pass a {@link ResolveAdapter} or a custom {@link GraphResolver} to
  * validate against a backend. Adapters are wrapped in a fresh
@@ -81,7 +81,7 @@ export class DefaultValidator implements Validator {
         resolverOrGraphResolver: ResolveAdapter | GraphResolver,
         converter: RecordConverter = new DefaultRecordConverter(),
     ) {
-        if (isValidationGraphResolver(resolverOrGraphResolver)) {
+        if (isGraphResolver(resolverOrGraphResolver)) {
             this.#graphResolver = resolverOrGraphResolver
             this.#adapter = null
         } else {
@@ -94,7 +94,7 @@ export class DefaultValidator implements Validator {
     async validate(record: ReadOnlyFDORecord): Promise<ValidationDiagnostic[]> {
         if (record.PID === undefined) {
             throw new Error(
-                "Cannot validate a record without a PID: the validation graph is resolved through the record PID",
+                "Cannot validate a record without a PID: the graph for validation is resolved through the record PID",
             )
         }
 
@@ -122,7 +122,7 @@ export class DefaultValidator implements Validator {
                     severity: "warning",
                     code: "unknown-profile",
                     attribute: ProfileAttribute.pid,
-                    message: `profile ${profilePid} is not part of the resolved validation graph`,
+                    message: `profile ${profilePid} is not part of the resolved graph`,
                 })
                 continue
             }
@@ -131,7 +131,7 @@ export class DefaultValidator implements Validator {
                     severity: "warning",
                     code: "unknown-profile",
                     attribute: ProfileAttribute.pid,
-                    message: `profile ${profilePid} does not conform to the 0.FDO/ProfileDef profile in the resolved validation graph`,
+                    message: `profile ${profilePid} does not conform to the 0.FDO/ProfileDef profile in the resolved graph`,
                 })
                 continue
             }
@@ -154,7 +154,7 @@ export class DefaultValidator implements Validator {
                     severity: "warning",
                     code: "unknown-attribute",
                     attribute: pid,
-                    message: `attribute ${pid} has no definition in the resolved validation graph`,
+                    message: `attribute ${pid} has no definition in the resolved graph`,
                 })
                 continue
             }
@@ -497,7 +497,7 @@ function declaredProfilePids(value: string | string[] | undefined): PID[] {
     return entries.filter((entry): entry is PID => typeof entry === "string")
 }
 
-function isValidationGraphResolver(
+function isGraphResolver(
     value: ResolveAdapter | GraphResolver,
 ): value is GraphResolver {
     return "resolveTransitiveClosure" in value

@@ -22,12 +22,11 @@ export interface RecordConverter {
     /**
      * Convert a profile definition record into a typed profile. The
      * attributes referenced by the record are resolved through the given
-     * graph and converted recursively, so the resulting profile contains full
-     * attribute definitions (including union and combination members).
+     * graph and converted recursively.
      *
      * @param record The profile definition record to convert. Must conform to
      * the 0.FDO/ProfileDef profile.
-     * @param graph The resolved validation graph used to look up referenced
+     * @param graph The graph used to look up referenced
      * attribute definition records.
      * @throws When the record is not a profile definition, has no PID, or a
      * referenced attribute cannot be converted.
@@ -44,7 +43,7 @@ export interface RecordConverter {
      *
      * @param record The attribute definition record to convert. Must conform
      * to the 0.FDO/AttributeDef profile or one of its sub-profiles.
-     * @param graph The resolved validation graph used to look up referenced
+     * @param graph The graph used to look up referenced
      * attribute definition records.
      * @throws When the record is not an attribute definition, has no PID, is
      * missing a required value (e.g. a name), or a referenced member cannot be

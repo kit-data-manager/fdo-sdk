@@ -156,7 +156,7 @@ describe("PublishedFDOGraph", () => {
             const record = publishedMappedRecord("LOCAL/1", "rec/a")
             graph.addRecord(record)
             expect(graph.toJSON()).toEqual({
-                "LOCAL/1 - rec/a": {
+                "rec/a": {
                     "0.FDO/Data": "test/test",
                     "0.FDO/Profile": "test/test",
                     "0.FDO/Type": "test/test",

@@ -332,7 +332,7 @@ resolves the records of a mapping through `resolveMappingRecords(mappingPID)`.
 ## Validation
 
 `DefaultValidator` implements `Validator` and checks a record against the
-profiles it declares and the attribute definitions in its validation graph.
+profiles it declares and the values of its attributes.
 Pass a `ResolveAdapter` (for example `LocalTestingBackend` or
 `HandleNetResolver`) or a custom `GraphResolver`; adapters are wrapped in a
 fresh `DefaultGraphResolver` for each validation. A custom `RecordConverter`

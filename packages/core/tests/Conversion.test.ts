@@ -297,7 +297,7 @@ describe("DefaultRecordConverter", () => {
     it("throws when a referenced member is not part of the graph", () => {
         const graph = graphOf([recordOf(unionDef)])
         expect(() => recordToAttribute(unionDef, graph)).toThrow(
-            /is not part of the given validation graph/,
+            /is not part of the given graph/,
         )
     })
 

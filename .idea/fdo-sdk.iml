@@ -12,6 +12,8 @@
       <excludeFolder url="file://$MODULE_DIR$/packages/playground/coverage" />
       <excludeFolder url="file://$MODULE_DIR$/packages/simple-types/coverage" />
       <excludeFolder url="file://$MODULE_DIR$/packages/validator/coverage" />
+      <excludeFolder url="file://$MODULE_DIR$/packages/cli/coverage" />
+      <excludeFolder url="file://$MODULE_DIR$/packages/core/coverage" />
     </content>
     <orderEntry type="inheritedJdk" />
     <orderEntry type="sourceFolder" forTests="false" />

@@ -376,7 +376,7 @@ export class DefaultRecordConverter implements RecordConverter {
         const record = graph.get(pid)
         if (record === undefined) {
             throw new Error(
-                `Cannot convert attribute ${pid}: it is not part of the given validation graph`,
+                `Cannot convert attribute ${pid}: it is not part of the given graph`,
             )
         }
         return this.attributeFromRecord(record, graph, seen)

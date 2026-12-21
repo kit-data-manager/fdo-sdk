@@ -102,7 +102,7 @@ export class LocalFDOGraph implements FDOGraph<LocalFDORecord> {
 
     toJSON(): Record<string, Record<string, AttributeType>>[] {
         const entries = this.asArray().map((record) => [
-            `${record.localID} - ${record.PID || "unpublished"}`,
+            `${record.localID}`,
             record.toJSON(),
         ])
         return Object.fromEntries(entries)

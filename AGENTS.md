@@ -10,11 +10,12 @@ pnpm monorepo (`packages/*`) orchestrated by Nx. Packages:
 | `packages/simple-types` | `@fdo-sdk/simple-types` | `core`                                 |
 | `packages/handle.net`   | `@fdo-sdk/handle.net`   | `core`                                 |
 | `packages/codegen`      | `@fdo-sdk/codegen`      | `core`                                 |
+| `packages/cli`          | `@fdo-sdk/cli`          | `core`, `handle.net`, `codegen`        |
 | `packages/testing`      | `@fdo-sdk/testing`      | `core`, `handle.net`                   |
 | `packages/docs`         | `@fdo-sdk/docs`         | `core`, `handle.net` (devDependencies) |
 | `packages/playground`   | `@fdo-sdk/playground`   | `core`, `simple-types`                 |
 
-`packages/simple-types` and `packages/testing` are private and exist only for testing and the playground examples. `packages/playground` is private and built with Vite rather than tsdown. `packages/testing` is a build-and-run script with no test script; `packages/docs` also has no test script.
+`packages/simple-types` and `packages/testing` are private and exist only for testing and the playground examples. `packages/playground` is private and built with Vite rather than tsdown. `packages/testing` is a build-and-run script with no test script; `packages/docs` also has no test script. `packages/cli` is Node-only (`"types": ["node"]`), ships the `fdo-sdk` binary (`resolve`, `generate`, `inspect` commands), and reads its `generate` inputs from `fdo-sdk.yaml` / `fdo-sdk.yml`.
 
 Run workspace commands from the repo root:
 

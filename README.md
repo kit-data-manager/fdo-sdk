@@ -50,6 +50,7 @@ setting up a project.
 | `@fdo-sdk/core`       | `packages/core`       | Records, definitions, references, graphs, adapters, mappings, validation, conversion  |
 | `@fdo-sdk/handle.net` | `packages/handle.net` | `HandleNetResolver`, a resolve adapter for handle.net                                 |
 | `@fdo-sdk/codegen`    | `packages/codegen`    | Generate TypeScript or JavaScript attribute and profile definitions from an FDO graph |
+| `@fdo-sdk/cli`        | `packages/cli`        | CLI for generating definitions, resolving records, inspecting graphs                  |
 | `@fdo-sdk/docs`       | `packages/docs`       | TypeDoc reference for core and handle.net                                             |
 | `@fdo-sdk/playground` | `packages/playground` | Browser playground for the examples (private, not published)                          |
 
@@ -237,6 +238,7 @@ These packages also have a short README with their specific API:
 - [`packages/core`](packages/core/README.md)
 - [`packages/handle.net`](packages/handle.net/README.md)
 - [`packages/codegen`](packages/codegen/README.md)
+- [`packages/cli`](packages/cli/README.md)
 - [`packages/docs`](packages/docs/README.md)
 - [`packages/playground`](packages/playground/README.md)
 

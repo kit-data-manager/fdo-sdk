@@ -17,7 +17,8 @@
         "@vitest/coverage-v8": "^5.1.2",
         "tsdown": "^0.23.10",
         "typescript": "^6.0.3",
-        "vitest": "^5.1.2"
+        "vitest": "^5.1.2",
+        "@fdo-sdk/cli": "workspace:*"
     },
     "dependencies": {
         "@fdo-sdk/core": "workspace:*",

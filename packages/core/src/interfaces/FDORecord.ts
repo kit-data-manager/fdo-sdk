@@ -306,13 +306,19 @@ export interface ReadOnlyFDORecord<EnsuredAttributes extends string = never> {
 
     /**
      * Returns the contents of this record in a plain format, to be used with
-     * {@link JSON.stringify}
+     * {@link JSON.stringify}.
+     * @param withIdentifiers Whether to add the identifiers of this record to
+     * the output. Only considers identifiers that would normally not be part
+     * of the record itself (like its PID)
      */
-    toJSON(): Record<string, AttrTypeWithCardinality<DefaultAttributeDef>>
+    toJSON(
+        withIdentifiers?: boolean,
+    ): Record<string, AttrTypeWithCardinality<DefaultAttributeDef>>
 
     /**
      * Returns the content of this record as a string, mainly useful for
-     * logging and debugging.
+     * logging and debugging.May contain additional attributes like PID
+     * and LocalID, depending on the Record implementation.
      */
     toString(): string
 }

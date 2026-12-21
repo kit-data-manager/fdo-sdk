@@ -192,6 +192,40 @@ importers:
         specifier: ^3.10.3
         version: 3.10.3
 
+  packages/cli:
+    dependencies:
+      '@fdo-sdk/codegen':
+        specifier: workspace:*
+        version: link:../codegen
+      '@fdo-sdk/core':
+        specifier: workspace:*
+        version: link:../core
+      '@fdo-sdk/handle.net':
+        specifier: workspace:*
+        version: link:../handle.net
+      commander:
+        specifier: ^15.1.0
+        version: 15.1.0
+      typescript:
+        specifier: ^6.0.3
+        version: 6.0.3
+      yaml:
+        specifier: ^2.9.1
+        version: 2.9.1
+    devDependencies:
+      '@types/node':
+        specifier: ^26.6.12
+        version: 26.6.12
+      '@vitest/coverage-v8':
+        specifier: ^5.1.2
+        version: 5.1.2(vitest@5.1.2)
+      tsdown:
+        specifier: ^0.23.10
+        version: 0.23.10(typescript@6.0.3)
+      vitest:
+        specifier: ^5.1.2
+        version: 5.1.2(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(vite@8.4.4(@types/node@26.6.12)(yaml@2.9.1))
+
   packages/codegen:
     dependencies:
       '@fdo-sdk/core':
@@ -367,6 +401,9 @@ importers:
         specifier: workspace:*
         version: link:../handle.net
     devDependencies:
+      '@fdo-sdk/cli':
+        specifier: workspace:*
+        version: link:../cli
       '@types/node':
         specifier: ^26.6.12
         version: 26.6.12
@@ -942,6 +979,10 @@ packages:
 
   color-name@1.1.4:
     resolution: {integrity: sha512-dOy+3AuW3a2wNbZHIuMZpTcgjGuLU/uBL/ubcZF9OXbDo8ff4O8yVp5Bf0efS8uEoYo5q4Fx7dY9OgQGXgAsQA==}
+
+  commander@15.1.0:
+    resolution: {integrity: sha512-cgnQ88TRrWcC7pVq46RzJVRMktu3W2RcbnoidnfBsl1bmDCBwJS/udcIZpKoCrbAYYaCqsz1yZCVIgbIaU3ddQ==}
+    engines: {node: '>=22.12.0'}
 
   compressible@2.0.18:
     resolution: {integrity: sha512-AF3r7P5dWxL8MxyITRMlORQNaOA2IkAFaTr4k7BUumjPtRpGDTZpl0Pb1XCO6JeDCBdp126Cgs9sMxqSjgYyRg==}
@@ -2295,6 +2336,8 @@ snapshots:
       color-name: 1.1.4
 
   color-name@1.1.4: {}
+
+  commander@15.1.0: {}
 
   compressible@2.0.18:
     dependencies:

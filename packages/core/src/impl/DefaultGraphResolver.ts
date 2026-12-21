@@ -29,7 +29,7 @@ import type { GraphResolver } from "../interfaces/index.js"
 /**
  * Attributes that the root profile requires on every FDO record. They are
  * structural, so they are not fetched as attribute-definition candidates when
- * the root record of a validation graph is scanned.
+ * the root record of a graph is scanned.
  */
 const ROOT_ATTRIBUTE_PIDS: ReadonlySet<PID> = new Set([
     TypeAttribute.pid,
@@ -251,10 +251,7 @@ export class DefaultGraphResolver implements GraphResolver {
         )
     }
 
-    protected collectReferencedRecords(
-        value: unknown,
-        target: Set<PID>,
-    ): void {
+    protected collectReferencedRecords(value: unknown, target: Set<PID>): void {
         if (value === undefined) return
         this.collectAttributePIDs(value, target)
     }

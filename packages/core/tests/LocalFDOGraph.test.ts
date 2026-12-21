@@ -387,8 +387,8 @@ describe("LocalFDOGraph", () => {
             graph.add(a)
             graph.add(b)
             expect(graph.toJSON()).toEqual({
-                "LOCAL/1 - unpublished": { "a/pid": "value-a" },
-                "LOCAL/2 - unpublished": { "b/pid": "value-b" },
+                "LOCAL/1": { "a/pid": "value-a" },
+                "LOCAL/2": { "b/pid": "value-b" },
             })
         })
 

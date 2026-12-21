@@ -453,8 +453,13 @@ export class DefaultFDORecord<
         return `(on PID: ${this.PID})`
     }
 
-    toJSON(): Record<string, AttrTypeWithCardinality<DefaultAttributeDef>> {
-        return Object.fromEntries(this.attributes)
+    toJSON(
+        withIdentifiers = false,
+    ): Record<string, AttrTypeWithCardinality<DefaultAttributeDef>> {
+        return {
+            ...(this.PID && withIdentifiers ? { PID: this.PID } : {}),
+            ...Object.fromEntries(this.attributes),
+        }
     }
 
     toString(): string {

@@ -1,0 +1,5 @@
+types:
+  file: fdo-sdk-types.ts
+  resolvers:
+    handle.net:
+      - 21.11155/ProfileDefAvefiAgent
